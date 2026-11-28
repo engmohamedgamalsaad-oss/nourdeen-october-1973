@@ -1,0 +1,52 @@
+name: Discussion Wake Sweeper
+
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch:
+
+permissions:
+  discussions: write
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post wake comment on new Discussions missing one
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const WAKE_TEXT = '🔔 تنبيه: Discussion جديد اتفتح — الفريق اتنبّه.';
+            const cutoff = new Date(Date.now() - 65 * 60 * 1000).toISOString();
+            const res = await github.graphql(`
+              query($owner: String!, $name: String!) {
+                repository(owner: $owner, name: $name) {
+                  discussions(first: 10, orderBy: {field: CREATED_AT, direction: DESC}) {
+                    nodes {
+                      id
+                      number
+                      createdAt
+                      comments(first: 20) {
+                        nodes {
+                          body
+                        }
+                      }
+                    }
+                  }
+                }
+              }`, {
+                owner: context.repo.owner,
+                name: context.repo.repo,
+              });
+            for (const d of res.repository.discussions.nodes) {
+              if (d.createdAt < cutoff) continue;
+              const hasWake = d.comments.nodes.some(c => c.body && c.body.includes('الفريق اتنبّه'));
+              if (hasWake) continue;
+              await github.graphql(`
+                mutation($discussionId: ID!, $body: String!) {
+                  addDiscussionComment(input: {discussionId: $discussionId, body: $body}) {
+                    comment { id }
+                  }
+                }`, { discussionId: d.id, body: WAKE_TEXT });
+              core.info(`Posted wake comment on Discussion #${d.number}`);
+            }
