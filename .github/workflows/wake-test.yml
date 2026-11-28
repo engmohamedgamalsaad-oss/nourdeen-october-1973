@@ -1,0 +1,12 @@
+name: wake-test
+on:
+  workflow_dispatch:
+permissions:
+  issues: write
+jobs:
+  comment:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh issue comment 723 --repo ${{ github.repository }} --body "اختبار صحيان من github-actions"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
