@@ -435,7 +435,7 @@
   function go(v) { state.view = v; try { history.replaceState(null, "", "#" + v); } catch (e) {} render(); window.scrollTo(0, 0); }
   function nav() {
     var side = $("#side"); side.textContent = "";
-    side.appendChild(h("div", { class: "brand" }, [logoMG(), h("div", {}, [h("b", { text: "غرفة التعاون" }), h("div", { class: "mut sm", text: "خالدون عبر التاريخ" })])]));
+    side.appendChild(h("div", { class: "brand" }, [logoMG(), h("div", {}, [h("b", { text: "Brain storm" })])]));
     side.appendChild(h("button", { class: "btn pr", onclick: function () { sheet("newd"); }, text: "＋ نقاش جديد" }));
     side.appendChild(lbl("التنقّل"));
     var tabs = $("#tabs"); tabs.textContent = "";
