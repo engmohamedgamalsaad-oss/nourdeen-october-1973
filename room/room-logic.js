@@ -1,0 +1,92 @@
+/* War Room logic: pure functions, no DOM, no network. Works in the browser (window.RoomLogic) and in Node tests. */
+(function (root) {
+  "use strict";
+  var REPO_URL = "https://github.com/engmohamedgamalsaad-oss/nourdeen-october-1973";
+  var DAY = 86400000;
+  var STALL_DAYS = 7;
+  var ACTIVE_HOURS = 24;
+
+  // Only links that point at this repo on github.com are ever rendered as links.
+  function safeUrl(u) {
+    if (typeof u !== "string") return null;
+    if (u === REPO_URL || u.indexOf(REPO_URL + "/") === 0) {
+      try { var p = new URL(u); return p.protocol === "https:" && p.hostname === "github.com" ? p.href : null; } catch (e) { return null; }
+    }
+    return null;
+  }
+
+  var STATUS_RX = /^\s*\[(OPEN|NEEDS YOU|DOING|BLOCKED|DONE)\]/i;
+  var DUE_RX = /(?:الموعد(?: النهائي)?|Due)\s*[:：]\s*(\d{4}-\d{2}-\d{2})/i;
+
+  function lower(a) { return (a || []).map(function (x) { return String(x).toLowerCase(); }); }
+
+  function dueOf(it) {
+    if (it.dueOn) { var t = Date.parse(it.dueOn); if (!isNaN(t)) return t; }
+    var m = DUE_RX.exec(it.body || it.excerpt || "");
+    if (m) { var t2 = Date.parse(m[1] + "T23:59:59Z"); if (!isNaN(t2)) return t2; }
+    return null;
+  }
+
+  function isOpen(it) {
+    if (it.kind === "discussion") return !it.closed;
+    return it.state === "open";
+  }
+
+  // Status comes only from what GitHub states: a [STATUS] title prefix or a label. Otherwise OPEN/DONE from the item state.
+  function statusOf(it) {
+    if (!isOpen(it)) return "DONE";
+    var m = STATUS_RX.exec(it.title || "");
+    if (m) return m[1].toUpperCase().replace(" YOU", "") === "NEEDS" ? "NEEDS" : m[1].toUpperCase();
+    var l = lower(it.labels);
+    if (l.indexOf("blocked") >= 0) return "BLOCKED";
+    if (l.indexOf("needs-owner") >= 0 || l.indexOf("needs-you") >= 0) return "NEEDS";
+    if (l.indexOf("doing") >= 0 || l.indexOf("in-progress") >= 0) return "DOING";
+    return it.kind === "pull" ? "PR" : "OPEN";
+  }
+
+  // Late = open and its stated due date has passed. Stalled = open, no GitHub activity for STALL_DAYS days, or marked blocked.
+  // They are separate on purpose: an item can be late and active, or stalled with no due date.
+  function isLate(it, now) { if (!isOpen(it)) return false; var d = dueOf(it); return d !== null && d < now; }
+  function isStalled(it, now) {
+    if (!isOpen(it)) return false;
+    if (it.kind === "pull" && it.draft) { /* drafts still count if idle */ }
+    if (statusOf(it) === "BLOCKED") return true;
+    var u = Date.parse(it.updatedAt);
+    return !isNaN(u) && now - u >= STALL_DAYS * DAY;
+  }
+  function needsOwner(it) { return isOpen(it) && statusOf(it) === "NEEDS"; }
+
+  function allItems(data) {
+    return [].concat(data.discussions || [], data.issues || [], data.pulls || []);
+  }
+
+  // Registry status from confirmed GitHub activity only. No handle bound -> UNKNOWN.
+  function lastSeen(login, data) {
+    if (!login) return null;
+    var best = null;
+    function see(at) { var t = Date.parse(at); if (!isNaN(t) && (best === null || t > best)) best = t; }
+    allItems(data).forEach(function (it) {
+      if (it.author === login) see(it.createdAt);
+      if (it.author === login && it.kind === "pull") see(it.updatedAt);
+      (it.commenters || []).forEach(function (c) { if (c.login === login) see(c.at); });
+    });
+    return best;
+  }
+  function instanceStatus(inst, data, now) {
+    if (!inst.github) return { state: "UNKNOWN", last: null, why: "no_github_binding" };
+    var t = lastSeen(inst.github, data);
+    if (t === null) return { state: "UNKNOWN", last: null, why: "no_confirmed_activity" };
+    return { state: now - t <= ACTIVE_HOURS * 3600000 ? "ACTIVE" : "IDLE", last: t, why: "github_activity" };
+  }
+
+  function sortRecent(items) {
+    return items.slice().sort(function (a, b) { return Date.parse(b.updatedAt) - Date.parse(a.updatedAt); });
+  }
+
+  root.RoomLogic = {
+    REPO_URL: REPO_URL, STALL_DAYS: STALL_DAYS, ACTIVE_HOURS: ACTIVE_HOURS,
+    safeUrl: safeUrl, dueOf: dueOf, isOpen: isOpen, statusOf: statusOf, isLate: isLate, isStalled: isStalled,
+    needsOwner: needsOwner, allItems: allItems, lastSeen: lastSeen, instanceStatus: instanceStatus, sortRecent: sortRecent,
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = root.RoomLogic;
+})(typeof window !== "undefined" ? window : globalThis);
