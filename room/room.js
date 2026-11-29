@@ -252,7 +252,7 @@
       K = [h("h3", { text: "🔑 تفعيل الكتابة من الصفحة" }),
         h("div", { class: "warn", text: "الصفحة مفيهاش أي مفتاح. المفتاح ده بتاع المالك. افتراضياً بيتحفظ في ذاكرة التبويب بس: مش بيتسجّل ولا بيتحط في الرابط، وبيختفي لما تقفل الصفحة أو تعمل تحديث. أي حد معاه المفتاح يقدر يكتب باسم المالك، فمتحطوش في مكان مش بتاعك." }),
         h("label", { text: "مفتاح الكتابة (owner caller key)" }), h("input", { id: "wk", type: "password", autocomplete: "off", spellcheck: "false", dir: "ltr" }),
-        h("label", { class: "chk" }, [h("input", { id: "wkrem", type: "checkbox" }), document.createTextNode(" افتكرني على الجهاز ده")]),
+        h("label", { class: "chk" }, [h("input", { id: "wkrem", type: "checkbox", checked: "checked" }), document.createTextNode(" افتكرني على الجهاز ده")]),
         h("div", { class: "warn", text: "لو فعّلتها، المفتاح بيتحفظ في المتصفح ده (localStorage) لحد ما تدوس \"تغيير المفتاح\". أي حد بيستخدم الجهاز ده أو المتصفح ده يقدر يكتب باسم المالك. استخدمها على جهازك الشخصي بس. المفتاح بيتمسح لوحده لو الخادم رفضه." }),
         h("div", { class: "btns" }, [h("button", { class: "btn pr", onclick: unlockWrite, text: "فعّل للجلسة دي" }), h("button", { class: "btn", onclick: closeSheet, text: "إلغاء" })])];
     } else if (k === "dec") {
@@ -290,7 +290,7 @@
   // ---- Brainstorm: shared live chat (messages and presence live in the Worker's D1).
   // Real data only: status comes from the last time that member's key polled or posted; quota/renewal show
   // "غير متاح" unless the owner typed a value into the registry (shown as "من المالك").
-  var BR = { after: 0, msgs: [], timer: null, me: "", members: {}, now: null, lastTyping: 0, card: null };
+  var BR = { after: 0, msgs: [], timer: null, me: "", members: {}, now: null, lastTyping: 0, card: null, topic: "العصف الذهني", thread: "general", threads: [], panel: false };
   var BR_COL = { owner: "#14264a", insta: "#b3261e", musa: "#7c3aed" };
   function brColor(id) { if (BR_COL[id]) return BR_COL[id]; if (/^claude/.test(id)) return "#d97706"; if (/^chatgpt/.test(id)) return "#10a37f"; if (/^gemini/.test(id)) return "#0f766e"; return colorOf(id); }
   function brCall(path, body) {
@@ -316,20 +316,32 @@
     var st = brStatus(id); var e = avatar(brName(id), z); e.style.background = brColor(id);
     return h("span", { class: "bav" }, [e, h("i", { class: "sdot " + st.k })]);
   }
+  function brRead(m) {
+    var old = $("#brd"); if (old) old.remove();
+    var close = function () { var o = $("#brd"); if (o) o.remove(); document.removeEventListener("keydown", esc); };
+    var esc = function (e) { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", esc);
+    var ov = h("div", { id: "brd", class: "brd", onclick: function (e) { if (e.target === ov) close(); } }, [h("div", { class: "brdp" }, [
+      h("div", { class: "brdh" }, [brAv(m.author, 36), h("div", {}, [h("b", { style: "color:" + brColor(m.author), text: brName(m.author) }), h("div", { class: "mut sm", text: new Date(m.ts).toLocaleString("ar-EG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) })]), h("button", { class: "lnk", style: "margin-inline-start:auto;font-size:22px", onclick: close, "aria-label": "إغلاق", text: "✕" })]),
+      h("div", { class: "brdt", text: m.body })])]);
+    document.body.appendChild(ov);
+  }
   function brDraw() {
     var box = $("#bmsgs"); if (!box) return;
-    var atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80; box.textContent = "";
+    var atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 120; box.textContent = "";
     if (!BR.msgs.length) box.appendChild(h("p", { class: "empty", text: "لسه مفيش رسائل. اكتب أول فكرة." }));
     BR.msgs.forEach(function (m) {
       var mine = m.author === BR.me;
-      var bub = h("div", { class: "bub" }, [mine ? null : h("div", { class: "who", style: "color:" + brColor(m.author), text: brName(m.author) }), h("div", { class: "bt", text: m.body }),
+      var bub = h("div", { class: "bub", onclick: function (e) { if (e.target.closest("button")) return; brRead(m); } }, [mine ? null : h("div", { class: "who", style: "color:" + brColor(m.author), text: brName(m.author) }), h("div", { class: "bt", text: m.body }),
         h("div", { class: "bm2" }, [h("time", { text: new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }) }),
           h("button", { class: "lnk", onclick: function () { sheet("newd"); var t = $("#f_t"), g = $("#f_g"); if (t) t.value = m.body.split("\n")[0].slice(0, 100); if (g) g.value = m.body; }, text: "حوّل لنقاش" })])]);
       box.appendChild(h("div", { class: "bmsg " + (mine ? "me" : "them") }, mine ? [bub] : [brAv(m.author, 30), bub]));
     });
-    if (atBottom) box.scrollTop = box.scrollHeight;
+    if (atBottom) window.scrollTo(0, document.documentElement.scrollHeight);
   }
   function brHead() {
+    var hd = document.querySelector("header"), bh = $(".bhead"); if (bh && hd) bh.style.top = hd.offsetHeight + "px";
+    var tt = $("#btopic"); if (tt) tt.textContent = BR.topic;
     var strip = $("#bstrip"); if (!strip) return; strip.textContent = "";
     var typers = [];
     brRoster().forEach(function (r) {
@@ -349,33 +361,54 @@
   }
   function brPoll() {
     if (state.view !== "brain" || !writeReady()) return;
-    brCall("/brainstorm/list", { thread: "general", after: BR.after }).then(function (r) {
-      if (r.status !== 200) return;
-      BR.me = r.j.me || BR.me; BR.now = r.j.now || null; BR.members = {};
+    var th = BR.thread; brCall("/brainstorm/list", { thread: th, after: BR.after }).then(function (r) {
+      if (r.status !== 200 || th !== BR.thread) return;
+      BR.threads = r.j.threads || BR.threads;
+      BR.me = r.j.me || BR.me; BR.now = r.j.now || null; BR.topic = r.j.topic || (BR.threads.filter(function (x) { return x.thread === th; })[0] || {}).title || "العصف الذهني"; BR.members = {};
       (r.j.members || []).forEach(function (m) { BR.members[m.id] = m; });
       var fresh = r.j.messages || [];
       fresh.forEach(function (m) { BR.msgs.push(m); BR.after = Math.max(BR.after, m.id); });
-      if (fresh.length || !BR.drawn) { BR.drawn = true; brDraw(); } brHead();
+      if (fresh.length || !BR.drawn) { BR.drawn = true; brDraw(); } brHead(); brPanel();
     }).catch(function () {});
   }
   function brSend() {
     var t = $("#bin"), v = (t.value || "").trim(); if (!v) return; t.disabled = true;
-    brCall("/brainstorm/post", { thread: "general", body: v }).then(function (r) {
+    brCall("/brainstorm/post", { thread: BR.thread, body: v }).then(function (r) {
       t.disabled = false; if (r.status === 200) { t.value = ""; brPoll(); } else toast("ما اتبعتش (" + r.status + ")");
     }).catch(function () { t.disabled = false; toast("تعذّر الاتصال"); });
   }
-  function brTyping() { var n = Date.now(); if (n - BR.lastTyping < 3000) return; BR.lastTyping = n; brCall("/brainstorm/typing", { thread: "general" }); }
+  function brSelect(id) { BR.thread = id; BR.msgs = []; BR.after = 0; BR.drawn = false; BR.panel = false; var m = $("#bmsgs"); if (m) m.textContent = ""; brPanel(); brPoll(); }
+  function brNewThread() {
+    var v = window.prompt("اسم الموضوع الجديد"); if (v == null) return; v = v.trim(); if (!v) return;
+    brCall("/brainstorm/new-thread", { title: v }).then(function (r) { if (r.status === 200) { BR.threads.unshift({ thread: r.j.thread, title: v, ts: new Date().toISOString(), n: 0 }); brSelect(r.j.thread); } else toast(r.status === 403 ? "المواضيع الجديدة للمالك بس" : "ما اتعملش (" + r.status + ")"); });
+  }
+  function brPanel() {
+    var pn = $("#bpanel"); if (!pn) return; pn.className = "bpanel" + (BR.panel ? " open" : ""); pn.textContent = "";
+    pn.appendChild(h("div", { class: "bph" }, [h("b", { text: "المواضيع" }), h("button", { class: "lnk", onclick: function () { BR.panel = false; brPanel(); }, "aria-label": "إغلاق", text: "✕" })]));
+    pn.appendChild(h("button", { class: "btn pr", style: "width:100%", onclick: brNewThread, text: "＋ موضوع جديد" }));
+    if (!BR.threads.length) pn.appendChild(h("p", { class: "empty", text: "مفيش مواضيع قديمة." }));
+    BR.threads.forEach(function (t) {
+      var d = t.last || t.ts;
+      pn.appendChild(h("button", { class: "bth" + (t.thread === BR.thread ? " on" : ""), onclick: function () { brSelect(t.thread); } }, [h("b", { text: t.title }),
+        h("span", { class: "mut sm", text: (d ? new Date(d).toLocaleDateString("ar-EG", { day: "numeric", month: "short" }) : "") + " · " + (t.n || 0) + " رسالة" })]));
+    });
+  }
+  function brSetTopic() {
+    var v = window.prompt("موضوع الشات", BR.topic); if (v == null) return; v = v.trim(); if (!v) return;
+    brCall("/brainstorm/topic", { thread: BR.thread, title: v }).then(function (r) { if (r.status === 200) { BR.topic = v; brHead(); } else toast(r.status === 403 ? "تغيير الموضوع للمالك بس" : "ما اتغيرش (" + r.status + ")"); });
+  }
+  function brTyping() { var n = Date.now(); if (n - BR.lastTyping < 3000) return; BR.lastTyping = n; brCall("/brainstorm/typing", { thread: BR.thread }); }
   V.brain = function () {
     if (BR.timer) clearInterval(BR.timer); BR.timer = setInterval(brPoll, 3000);
     if (!writeReady()) return [h("div", { class: "card" }, [h("div", { class: "ch" }, [h("span", { class: "ic", text: "🧠" }), h("h3", { text: "برين ستورم" })]),
       h("p", { class: "note", text: "الشات ده خاص. فعّل الكتابة بمفتاحك عشان تشوفه وتكتب فيه." }), h("button", { class: "btn pr", onclick: function () { sheet("unlock"); }, text: "🔑 فعّل الكتابة" })])];
-    BR.msgs = []; BR.after = 0; BR.drawn = false; BR.card = null; setTimeout(brPoll, 0);
-    return [h("div", { class: "bchat" }, [
-      h("div", { class: "bhead" }, [h("div", {}, [h("h3", { text: "العصف الذهني" }), h("p", { class: "mut sm", text: "الكل في نفس الشات. مفيش مساعد بيرد لوحده إلا لو متوصّل بمفتاحه." })]), h("div", { id: "bstrip", class: "bstrip" })]),
+    BR.msgs = []; BR.after = 0; BR.drawn = false; BR.card = null; BR.panel = false; setTimeout(brPoll, 0); setTimeout(brPanel, 0);
+    return [h("div", { class: "bwrap" }, [h("div", { id: "bpanel", class: "bpanel" }), h("div", { class: "bchat" }, [
+      h("div", { class: "bhead" }, [h("div", { class: "btitle" }, [h("button", { class: "lnk bmenu", onclick: function () { BR.panel = !BR.panel; brPanel(); }, "aria-label": "المواضيع", text: "☰" }), h("h3", { id: "btopic", text: BR.topic }), BR.me === "owner" || !BR.me ? h("button", { class: "lnk", title: "تغيير الموضوع", onclick: brSetTopic, text: "✎" }) : null, h("p", { class: "mut sm", text: "الكل في نفس الشات. مفيش مساعد بيرد لوحده إلا لو متوصّل بمفتاحه." })]), h("div", { id: "bstrip", class: "bstrip" })]),
       h("div", { id: "bcard" }),
       h("div", { id: "bmsgs", class: "bms" }),
       h("div", { id: "btyping", class: "btyping" }),
-      h("div", { class: "bcomp" }, [h("div", { class: "bbox" }, [h("textarea", { id: "bin", rows: "1", placeholder: "اكتب رسالتك...", oninput: brTyping, onkeydown: function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); brSend(); } } })]), h("button", { class: "bsend", onclick: brSend, "aria-label": "ابعت", text: "↑" })])])];
+      h("div", { class: "bcomp" }, [h("div", { class: "bbox" }, [h("textarea", { id: "bin", rows: "1", placeholder: "اكتب رسالتك...", oninput: brTyping, onkeydown: function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); brSend(); } } })]), h("button", { class: "bsend", onclick: brSend, "aria-label": "ابعت", text: "↑" })])])])];
   };
 
   var NAV = [["brain", "🧠", "برين ستورم"], ["home", "🏠", "الرئيسية"], ["talks", "💬", "النقاشات"], ["decisions", "⚖️", "القرارات"], ["tasks", "✅", "المهام"], ["team", "🤖", "المساعدين"], ["log", "🕘", "السجل"]];
@@ -405,9 +438,9 @@
     if (state.data && state.registry) {
       var age = L.dataAge(state.data.generatedAt, Date.now());
       var when = new Date(state.data.generatedAt).toLocaleString("ar-EG", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-      if (age.stale) v.appendChild(h("div", { class: "banner bad", text: "البيانات قديمة: آخر مزامنة للنقاشات " + when + " (" + ago(state.data.generatedAt) + ")، والمفروض كل 30 دقيقة. المصدر: " + state.src + (state.live ? ". المهام والـ PRs محدّثة مباشرة." : ".") + " افتح رابط الإثبات للتأكد." }));
+      if (state.view === "brain") { /* no data banners in the chat */ } else if (age.stale) v.appendChild(h("div", { class: "banner bad", text: "البيانات قديمة: آخر مزامنة للنقاشات " + when + " (" + ago(state.data.generatedAt) + ")، والمفروض كل 30 دقيقة. المصدر: " + state.src + (state.live ? ". المهام والـ PRs محدّثة مباشرة." : ".") + " افتح رابط الإثبات للتأكد." }));
       else v.appendChild(h("div", { class: "banner", text: "آخر مزامنة للبيانات: " + when + " (" + ago(state.data.generatedAt) + ") · المصدر: " + state.src + (state.live ? " · المهام والـ PRs محدّثة مباشرة." : "") }));
-      if (state.ext.lastNew && L.safeUrl(state.ext.lastNew)) v.appendChild(h("div", { class: "okb" }, ["اتفتح نقاش جديد على GitHub: ", h("a", { class: "proof", href: L.safeUrl(state.ext.lastNew), target: "_blank", rel: "noopener noreferrer", text: "رابط الإثبات ↗" })]));
+      if (state.view !== "brain" && state.ext.lastNew && L.safeUrl(state.ext.lastNew)) v.appendChild(h("div", { class: "okb" }, ["اتفتح نقاش جديد على GitHub: ", h("a", { class: "proof", href: L.safeUrl(state.ext.lastNew), target: "_blank", rel: "noopener noreferrer", text: "رابط الإثبات ↗" })]));
       V[state.view]().forEach(function (e) { v.appendChild(e); });
     } else if (state.err) v.appendChild(h("div", { class: "banner bad", text: "تعذّر تحميل البيانات: " + state.err }));
     else v.appendChild(h("div", { class: "banner", text: "جاري التحميل…" }));

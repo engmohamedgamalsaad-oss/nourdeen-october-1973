@@ -284,6 +284,24 @@ export async function handleBrainstorm(request, env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS presence (assistant_id TEXT PRIMARY KEY, last_seen TEXT NOT NULL, typing_until TEXT)").run();
   const nowIso = new Date().toISOString();
   const beat = (typingUntil) => env.DB.prepare("INSERT INTO presence (assistant_id, last_seen, typing_until) VALUES (?,?,?) ON CONFLICT(assistant_id) DO UPDATE SET last_seen=excluded.last_seen, typing_until=COALESCE(excluded.typing_until, presence.typing_until)").bind(caller.assistant_id, nowIso, typingUntil).run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS topics (thread TEXT PRIMARY KEY, title TEXT NOT NULL, by TEXT, ts TEXT)").run();
+  if (path === "/brainstorm/new-thread") {
+    if (caller.assistant_id !== "owner") return jsonResponse({ error: "owner only" }, 403);
+    if (!isStr(body.title) || !body.title.trim() || body.title.trim().length > 120) return jsonResponse({ error: "bad title" }, 400);
+    const id = "t" + Date.now().toString(36);
+    await env.DB.prepare("INSERT INTO topics (thread, title, by, ts) VALUES (?,?,?,?)").bind(id, body.title.trim(), caller.assistant_id, nowIso).run();
+    return jsonResponse({ ok: true, thread: id }, 200);
+  }
+  if (thread !== "general") {
+    const ex = await env.DB.prepare("SELECT 1 AS x FROM topics WHERE thread = ?").bind(thread).first();
+    if (!ex) return jsonResponse({ error: "unknown thread" }, 404);
+  }
+  if (path === "/brainstorm/topic") {
+    if (caller.assistant_id !== "owner") return jsonResponse({ error: "owner only" }, 403);
+    if (!isStr(body.title) || !body.title.trim() || body.title.trim().length > 120) return jsonResponse({ error: "bad title" }, 400);
+    await env.DB.prepare("INSERT INTO topics (thread, title, by, ts) VALUES (?,?,?,?) ON CONFLICT(thread) DO UPDATE SET title=excluded.title, by=excluded.by, ts=excluded.ts").bind(thread, body.title.trim(), caller.assistant_id, nowIso).run();
+    return jsonResponse({ ok: true }, 200);
+  }
   if (path === "/brainstorm/typing") {
     if (rateLimited(caller.assistant_id)) return jsonResponse({ error: "rate limited" }, 429);
     await beat(new Date(Date.now() + 6000).toISOString());
@@ -305,7 +323,14 @@ export async function handleBrainstorm(request, env) {
     await beat(null);
     const pr = await env.DB.prepare("SELECT assistant_id, last_seen, typing_until FROM presence").all();
     const members = (pr.results || []).map((x) => ({ id: x.assistant_id, lastSeen: x.last_seen, typing: !!x.typing_until && x.typing_until > nowIso && x.assistant_id !== caller.assistant_id }));
-    return jsonResponse({ messages: r.results || [], me: caller.assistant_id, members, now: nowIso }, 200);
+    const tp = await env.DB.prepare("SELECT title FROM topics WHERE thread = ?").bind(thread).first();
+    const th = await env.DB.prepare("SELECT t.thread, t.title, t.ts, (SELECT max(ts) FROM brainstorm b WHERE b.thread = t.thread) AS last, (SELECT count(*) FROM brainstorm b WHERE b.thread = t.thread) AS n FROM topics t ORDER BY COALESCE(last, t.ts) DESC LIMIT 100").all();
+    let threads = th.results || [];
+    if (!threads.some((x) => x.thread === "general")) {
+      const g = await env.DB.prepare("SELECT max(ts) AS last, count(*) AS n FROM brainstorm WHERE thread = 'general'").first();
+      threads = threads.concat([{ thread: "general", title: "العصف الذهني", ts: g && g.last, last: g && g.last, n: g ? g.n : 0 }]);
+    }
+    return jsonResponse({ messages: r.results || [], me: caller.assistant_id, members, now: nowIso, topic: tp ? tp.title : null, threads }, 200);
   }
   return new Response("Not found", { status: 404 });
 }
