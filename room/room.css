@@ -109,3 +109,4 @@ aside .nb{background:none;width:100%}
 @media(min-width:900px){#sy{flex:none}}
 .chk{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:14px;cursor:pointer}.chk input{width:auto;margin:0}
 .logo svg{display:block;width:100%;height:100%}
+.logo{width:44px;height:44px;background:none;box-shadow:none;border-radius:50%}.logo img{display:block;width:100%;height:100%}
