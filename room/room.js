@@ -6,6 +6,9 @@
   var L = window.RoomLogic;
   var API = "https://api.github.com/repos/engmohamedgamalsaad-oss/nourdeen-october-1973";
   var writeKey = null; // owner write key. In memory by default. Stored in this browser only if the owner ticks "remember" (opt-in, default off). Never logged, never in the URL or repo.
+  // MG monogram for the side brand (ids differ from the header copy so masks resolve in either layout)
+  var MG_SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" width=\"38\" height=\"38\" aria-hidden=\"true\"><defs><mask id=\"gS\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"100\" height=\"100\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"#fff\"/><g mask=\"none\"><path d=\"M32 80 L32 28 L50 54 L68 28 L68 80\" fill=\"none\" stroke=\"#000\" stroke-width=\"13\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /></g><rect x=\"56\" y=\"14\" width=\"30\" height=\"26\" fill=\"#fff\"/></mask><mask id=\"mS\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"100\" height=\"100\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"#fff\"/><g><clipPath id=\"kS\"><rect x=\"56\" y=\"14\" width=\"30\" height=\"26\"/></clipPath><g clip-path=\"url(#kS)\"><path d=\"M73 30.7 A30 30 0 1 0 80 50 L55 50\" fill=\"none\" stroke=\"#000\" stroke-width=\"13\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /></g></g></mask></defs><g mask=\"url(#gS)\"><path d=\"M73 30.7 A30 30 0 1 0 80 50 L55 50\" fill=\"none\" stroke=\"#0f2150\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /></g><g mask=\"url(#mS)\"><path d=\"M32 80 L32 28 L50 54 L68 28 L68 80\" fill=\"none\" stroke=\"#0f2150\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /></g></svg>";
+  function logoMG() { var s = h("span", { class: "logo", style: "display:grid", role: "img", "aria-label": "MG" }); var d = new DOMParser().parseFromString(MG_SVG, "image/svg+xml").documentElement; s.appendChild(document.importNode(d, true)); return s; }
   var KEY_STORE = "room-wk";
   function storedKey() { try { return localStorage.getItem(KEY_STORE) || ""; } catch (e) { return ""; } }
   function storeKey(v) { try { localStorage.setItem(KEY_STORE, v); } catch (e) {} }
@@ -290,7 +293,7 @@
   function go(v) { state.view = v; try { history.replaceState(null, "", "#" + v); } catch (e) {} render(); window.scrollTo(0, 0); }
   function nav() {
     var side = $("#side"); side.textContent = "";
-    side.appendChild(h("div", { class: "brand" }, [h("span", { class: "logo", style: "display:grid", text: "خ" }), h("div", {}, [h("b", { text: "غرفة التعاون" }), h("div", { class: "mut sm", text: "خالدون عبر التاريخ" })])]));
+    side.appendChild(h("div", { class: "brand" }, [logoMG(), h("div", {}, [h("b", { text: "غرفة التعاون" }), h("div", { class: "mut sm", text: "خالدون عبر التاريخ" })])]));
     side.appendChild(h("button", { class: "btn pr", onclick: function () { sheet("newd"); }, text: "＋ نقاش جديد" }));
     side.appendChild(lbl("التنقّل"));
     var tabs = $("#tabs"); tabs.textContent = "";

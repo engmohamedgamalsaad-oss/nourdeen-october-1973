@@ -8,7 +8,7 @@ button{font:inherit;cursor:pointer;color:inherit;border:0;background:none}
 a{color:var(--act);text-decoration:none}
 header{position:sticky;top:0;z-index:10;background:var(--hd);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:8px 14px}
 .hr,.hs{display:flex;align-items:center;gap:6px}.hs{margin-top:6px;gap:8px}
-.logo{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:700 21px Marhey,Cairo,sans-serif;color:#0f2150;background:radial-gradient(circle at 30% 25%,#f0c878,#bd8c4d);box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--ac);flex:none}
+.logo{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#0f2150;background:radial-gradient(circle at 30% 25%,#f0c878,#bd8c4d);box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--ac);flex:none}
 .ttl{min-width:0;line-height:1.35}.ttl b{display:block;font:700 16px Marhey,Cairo,sans-serif;white-space:nowrap}.ttl small{color:var(--mut);font-size:11px}
 .sp{flex:1}
 .ib{width:36px;height:36px;border-radius:50%;border:1px solid var(--bd);background:var(--card);font-size:16px;flex:none;display:grid;place-items:center}.ib:hover{border-color:var(--ac)}
@@ -108,3 +108,4 @@ aside .nb{background:none;width:100%}
 #sy{flex:1 1 220px;max-width:100%}
 @media(min-width:900px){#sy{flex:none}}
 .chk{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:14px;cursor:pointer}.chk input{width:auto;margin:0}
+.logo svg{display:block;width:100%;height:100%}
