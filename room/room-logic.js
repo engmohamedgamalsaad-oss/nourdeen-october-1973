@@ -135,7 +135,30 @@
     return REPO_URL + "/issues/new?title=" + encodeURIComponent(title.slice(0, 200)) + "&body=" + encodeURIComponent(String(f.body || "").slice(0, 4000)) + (labels ? "&labels=" + labels : "");
   }
 
+
+  // Public GitHub Discussion category IDs for this repo (identifiers, not secrets).
+  var CATEGORY_IDS = {
+    "الاجتماعات العامة": "DIC_kwDOU_UXos4DMO90", "العصف الذهني": "DIC_kwDOU_UXos4DMO97", "مجلس القرارات": "DIC_kwDOU_UXos4DMO-O",
+    "المشروعات": "DIC_kwDOU_UXos4DMO-P", "الطوارئ": "DIC_kwDOU_UXos4DMO-Q", "المعرفة": "DIC_kwDOU_UXos4DMO-R"
+  };
+  var WRITE_API = "https://war-room-write.engmohamedgamalsaad4.workers.dev";
+  // Payload for the Worker's /create-discussion. Returns {error} or {payload}.
+  function discussionPayload(f) {
+    var title = (f.decision ? "[DECISION] " : "") + String(f.title || "").trim();
+    var body = "";
+    function sec(t, v) { v = String(v || "").trim(); if (v) body += "## " + t + "\n" + v + "\n\n"; }
+    sec("الهدف", f.goal); sec("السياق", f.ctx); sec("المطلوب من المالك", f.need); sec("روابط", f.links);
+    body = body.trim();
+    if (!String(f.title || "").trim() || !body) return { error: "العنوان والهدف مطلوبين" };
+    if (title.length > 120) return { error: "العنوان أطول من 120 حرف" };
+    if (body.length > 20000) return { error: "النص طويل" };
+    var cid = CATEGORY_IDS[f.category];
+    if (!cid) return { error: "التصنيف مش معروف" };
+    return { payload: { title: title, body: body, categoryId: cid } };
+  }
+
   root.RoomLogic = {
+    WRITE_API: WRITE_API, CATEGORY_IDS: CATEGORY_IDS, discussionPayload: discussionPayload,
     OWNER: OWNER, isDecision: isDecision, decisionState: decisionState, newDiscussionUrl: newDiscussionUrl, newIssueUrl: newIssueUrl,
     REPO_URL: REPO_URL, STALL_DAYS: STALL_DAYS, ACTIVE_HOURS: ACTIVE_HOURS,
     safeUrl: safeUrl, dueOf: dueOf, isOpen: isOpen, statusOf: statusOf, isLate: isLate, isStalled: isStalled,

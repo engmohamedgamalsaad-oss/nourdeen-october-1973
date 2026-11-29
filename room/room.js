@@ -5,6 +5,7 @@
   "use strict";
   var L = window.RoomLogic;
   var API = "https://api.github.com/repos/engmohamedgamalsaad-oss/nourdeen-october-1973";
+  var writeKey = null; // owner write key: memory only. Never stored, logged, or put in the URL.
   var state = { viewAs: null, detail: null, ext: {}, src: "", data: null, registry: null, view: "home", sync: { s: "syncing", t: null, src: "" }, live: false, err: null };
 
   function h(tag, attrs, kids) {
@@ -162,8 +163,8 @@
       out.push(cc);
       out.push(h("div", { class: "card sec" }, [h("div", { class: "ch" }, [h("b", { text: "اكتب ردك" }), h("span", { class: "m", style: "margin-inline-start:auto", text: "بيتبعت من حساب GitHub بتاعك أنت" })]),
         h("textarea", { id: "rb", rows: "3", placeholder: "اكتب ردك هنا… وتقدر تكتب @ لمنشن" }),
-        h("div", { class: "btns" }, [h("button", { class: "btn pr", onclick: function () { sendReply(it); }, text: "انسخ وافتح الرد على GitHub" })]),
-        h("p", { class: "note", text: "الصفحة مفيهاش مفتاح كتابة. الرد بيتنسخ وبيتفتح لك مكان الرد على GitHub، وتضغط Comment هناك. ده اللي بيثبت إن الرد من حسابك." })]));
+        h("div", { class: "btns" }, [h("button", { class: "btn pr", onclick: function () { sendReply(it); }, text: writeReady() && it.kind === "discussion" ? "إرسال الرد" : "انسخ وافتح الرد على GitHub" })]),
+        h("p", { class: "note", text: writeReady() && it.kind === "discussion" ? "الرد بيتبعت عن طريق الخادم باسم المالك، وبيرجع رابط الإثبات." : "من غير تفعيل الكتابة، الرد بيتنسخ وبيتفتح لك مكان الرد على GitHub وتضغط Comment هناك." }), state.ext.lastReply ? h("a", { class: "proof", href: L.safeUrl(state.ext.lastReply) || "#", target: "_blank", rel: "noopener noreferrer", text: "رابط الإثبات ↗" }) : null]));
       return out;
     },
     log: function () {
@@ -186,8 +187,37 @@
   }
   function toast(m) { var t = $("#toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.i); toast.i = setTimeout(function () { t.style.display = "none"; }, 2600); }
   function closeSheet() { $("#ov").classList.remove("show"); }
+
+  function writeReady() { return !!writeKey; }
+  // The only network write in this page: POST to the Worker with the in-memory key.
+  function postWrite(path, body) {
+    return fetch(L.WRITE_API + path, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + writeKey }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (r.status === 401) { writeKey = null; render(); } return { status: r.status, j: j }; }); });
+  }
+  function unlockWrite() {
+    var el = $("#wk"), v = (el.value || "").trim(); el.value = "";
+    if (v.length < 20) { toast("المفتاح قصير"); return; }
+    var prev = writeKey; writeKey = v;
+    // Probe with an empty body: 400 means the key is accepted, 401 means it is wrong. Nothing is written.
+    postWrite("/create-discussion", {}).then(function (r) {
+      if (r.status === 400) { closeSheet(); toast("الكتابة مفعّلة للجلسة دي بس"); render(); }
+      else { writeKey = prev; toast(r.status === 401 ? "المفتاح غلط" : "تعذّر التحقق (" + r.status + ")"); }
+    }).catch(function () { writeKey = prev; toast("تعذّر الاتصال بالخادم"); });
+  }
+  function lockWrite() { writeKey = null; closeSheet(); toast("اتقفلت الكتابة"); render(); }
   function sendReply(it) {
     var t = ($("#rb").value || "").trim(); if (!t) { toast("اكتب الرد الأول"); return; }
+    if (writeReady() && it.kind === "discussion") {
+      getJson(API + "/discussions/" + it.number).then(function (d) { return postWrite("/add-comment", { discussionId: d.node_id, body: t }); }).then(function (r) {
+        if (r.status === 200 && r.j.url) { $("#rb").value = ""; toast("اتبعت الرد ✓"); state.ext["lastReply"] = r.j.url; state.ext["cm" + it.number] = null; render(); }
+        else toast("فشل الإرسال (" + r.status + ")");
+      }).catch(function () { toast("فشل الإرسال"); });
+      return;
+    }
+    replyViaGitHub(it, t);
+  }
+
+  function replyViaGitHub(it, t) {
     var u = L.safeUrl(it.url); if (!u) { toast("الرابط مش متاح"); return; }
     var done = function () { toast("اتنسخ الرد. الصق وارسل على GitHub"); window.open(u + "#issuecomment-new", "_blank", "noopener"); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { window.open(u, "_blank", "noopener"); toast("انسخ الرد يدويًا"); }); else done();
@@ -207,10 +237,15 @@
     } else if (k === "acct") {
       var viewing = state.viewAs;
       var opts = [{ id: null, n: "زائر", g: null }, { id: "owner", n: "المالك", g: L.OWNER }].concat(state.registry ? state.registry.instances.filter(function (i) { return i.github; }).map(function (i) { return { id: i.id, n: i.name, g: i.github }; }) : []);
-      K = [h("h3", { text: "🔐 الجلسة والحساب" }), h("div", { class: "sum" }, [h("div", {}, [h("span", { text: "الكتابة من الصفحة" }), h("b", { text: "غير متاحة" })]), h("div", {}, [h("span", { text: "هوية الكتابة" }), h("b", { text: "حسابك على GitHub" })]), h("div", {}, [h("span", { text: "حساب المالك المعتمد" }), h("b", { dir: "ltr", text: "@" + L.OWNER })])]),
-        h("div", { class: "warn", text: "التبديل هنا بيغيّر العرض بس (بيفلتر المهام والنقاشات على اللي كتبها الحساب ده). مش بيغيّر مين بيكتب. الكتابة بتتم على GitHub بحساب اللي فاتح الصفحة، والموافقات من المالك بس." }),
-        h("label", { text: "عرض كـ" })].concat(opts.map(function (o) { return h("button", { class: "btn" + (viewing === o.id ? " pr" : ""), style: "display:block;width:100%;margin:4px 0;text-align:start", onclick: function () { state.viewAs = o.id; closeSheet(); toast(o.id ? "عرض كـ " + o.n : "عرض كزائر"); render(); } }, [o.n + (o.g ? "  @" + o.g : "")]); }),
+      K = [h("h3", { text: "🔐 الجلسة والحساب" }), h("div", { class: "sum" }, [h("div", {}, [h("span", { text: "هوية الكتابة" }), h("b", { text: writeReady() ? "المالك (عبر الخادم)" : "حسابك على GitHub" })]), h("div", {}, [h("span", { text: "حساب المالك المعتمد" }), h("b", { dir: "ltr", text: "@" + L.OWNER })])]),
+        h("div", { class: "warn", text: "التبديل هنا بيغيّر العرض بس (بيفلتر المهام والنقاشات على اللي كتبها الحساب ده). مش بيغيّر مين بيكتب. من غير تفعيل الكتابة، الكتابة بتتم على GitHub بحسابك. ومع تفعيلها بمفتاح المالك، النقاشات والردود بتتنشر باسم المالك. والموافقات من المالك بس." }),
+        h("div", { class: "sum" }, [h("div", {}, [h("span", { text: "كتابة مباشرة من الصفحة" }), h("b", { text: writeReady() ? "مفعّلة (الجلسة دي بس)" : "مقفولة" })])]), h("div", { class: "btns" }, [writeReady() ? h("button", { class: "btn", onclick: lockWrite, text: "اقفل الكتابة" }) : h("button", { class: "btn pr", onclick: function () { sheet("unlock"); }, text: "🔑 فعّل الكتابة" })]), h("label", { text: "عرض كـ" })].concat(opts.map(function (o) { return h("button", { class: "btn" + (viewing === o.id ? " pr" : ""), style: "display:block;width:100%;margin:4px 0;text-align:start", onclick: function () { state.viewAs = o.id; closeSheet(); toast(o.id ? "عرض كـ " + o.n : "عرض كزائر"); render(); } }, [o.n + (o.g ? "  @" + o.g : "")]); }),
         [h("div", { class: "note", text: "المساعدين اللي ليهم حساب GitHub مربوط في السجل بس هم اللي بيظهروا." })]);
+    } else if (k === "unlock") {
+      K = [h("h3", { text: "🔑 تفعيل الكتابة من الصفحة" }),
+        h("div", { class: "warn", text: "الصفحة مفيهاش أي مفتاح. المفتاح ده بتاع المالك وبيتكتب هنا مرة واحدة، وبيتحفظ في ذاكرة التبويب بس: مش بيتخزّن ولا بيتسجّل ولا بيتحط في الرابط، وبيختفي لما تقفل الصفحة أو تعمل تحديث. أي حد معاه المفتاح ده يقدر ينشر باسم المالك." }),
+        h("label", { text: "مفتاح الكتابة (owner caller key)" }), h("input", { id: "wk", type: "password", autocomplete: "off", spellcheck: "false", dir: "ltr" }),
+        h("div", { class: "btns" }, [h("button", { class: "btn pr", onclick: unlockWrite, text: "فعّل للجلسة دي" }), h("button", { class: "btn", onclick: closeSheet, text: "إلغاء" })])];
     } else if (k === "dec") {
       K = [h("h3", { text: "تأكيد القرار" }), h("div", { class: "sum" }, [h("div", {}, [h("span", { text: "القرار" }), h("b", { text: a.t })]), h("div", {}, [h("span", { text: "البند" }), h("b", { text: a.it.title })])]),
         h("div", { class: "warn", text: "الصفحة مش بتعتمد من نفسها. افتح البند على GitHub بحساب المالك @" + L.OWNER + " وحط label: " + { APPROVED: "owner-approved", REJECTED: "owner-rejected", CHANGES: "owner-changes" }[a.k] + ". ترجع هنا والصفحة تقرا السجل وتتحقق إن اللي حطه هو المالك." }),
@@ -224,6 +259,14 @@
     if (!v("f_t") || !v("f_g")) { toast("العنوان والهدف مطلوبين"); return; }
     var f = { title: v("f_t"), goal: v("f_g"), ctx: v("f_c"), need: v("f_n"), links: v("f_l"), decision: $("#f_d").checked, category: v("f_cat") };
     var u;
+    if (writeReady() && $("#f_k").value === "discussion") {
+      var pl = L.discussionPayload(f); if (pl.error) { toast(pl.error); return; }
+      postWrite("/create-discussion", pl.payload).then(function (r) {
+        if (r.status === 200 && r.j.url) { closeSheet(); state.ext.lastNew = r.j.url; toast("اتفتح النقاش ✓ رقم " + r.j.number); render(); }
+        else toast("فشل الإنشاء (" + r.status + ")");
+      }).catch(function () { toast("فشل الإنشاء"); });
+      return;
+    }
     if ($("#f_k").value === "issue") { var b = ""; [["الهدف", f.goal], ["السياق", f.ctx], ["المطلوب من المالك", f.need], ["روابط", f.links]].forEach(function (x) { if (x[1]) b += "## " + x[0] + "\n" + x[1] + "\n\n"; }); u = L.newIssueUrl({ title: f.title, body: b, decision: f.decision }); }
     else u = L.newDiscussionUrl(f);
     if (!L.safeUrl(u)) { toast("تعذّر تجهيز الرابط"); return; }
@@ -250,7 +293,7 @@
   }
   function acctUI() {
     var a = $("#acct"), g = viewLogin(); a.textContent = "";
-    a.appendChild(h("span", { class: "dt ok" })); a.appendChild(h("span", {}, [h("b", { text: g ? "عرض كـ @" + g : "زائر · الكتابة على GitHub" }), h("small", { text: "اضغط للتبديل أو التفاصيل" })]));
+    a.appendChild(h("span", { class: "dt ok" })); a.appendChild(h("span", {}, [h("b", { text: g ? "عرض كـ @" + g : (writeReady() ? "الكتابة مفعّلة · الجلسة دي بس" : "زائر · الكتابة على GitHub") }), h("small", { text: "اضغط للتبديل أو التفاصيل" })]));
   }
   function syncUI() {
     var s = state.sync, t = { ok: "متصل", syncing: "جاري المزامنة…", fail: "فشلت المزامنة" }[s.s];
@@ -264,6 +307,7 @@
       var when = new Date(state.data.generatedAt).toLocaleString("ar-EG", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
       if (age.stale) v.appendChild(h("div", { class: "banner bad", text: "البيانات قديمة: آخر مزامنة للنقاشات " + when + " (" + ago(state.data.generatedAt) + ")، والمفروض كل 30 دقيقة. المصدر: " + state.src + (state.live ? ". المهام والـ PRs محدّثة مباشرة." : ".") + " افتح رابط الإثبات للتأكد." }));
       else v.appendChild(h("div", { class: "banner", text: "آخر مزامنة للبيانات: " + when + " (" + ago(state.data.generatedAt) + ") · المصدر: " + state.src + (state.live ? " · المهام والـ PRs محدّثة مباشرة." : "") }));
+      if (state.ext.lastNew && L.safeUrl(state.ext.lastNew)) v.appendChild(h("div", { class: "okb" }, ["اتفتح نقاش جديد على GitHub: ", h("a", { class: "proof", href: L.safeUrl(state.ext.lastNew), target: "_blank", rel: "noopener noreferrer", text: "رابط الإثبات ↗" })]));
       V[state.view]().forEach(function (e) { v.appendChild(e); });
     } else if (state.err) v.appendChild(h("div", { class: "banner bad", text: "تعذّر تحميل البيانات: " + state.err }));
     else v.appendChild(h("div", { class: "banner", text: "جاري التحميل…" }));
@@ -313,7 +357,7 @@
     $("#tg").addEventListener("click", theme); $("#rf").addEventListener("click", load);
     $("#newd").addEventListener("click", function () { sheet("newd"); }); $("#acct").addEventListener("click", function () { sheet("acct"); }); $("#ov").addEventListener("click", function (e) { if (e.target === this) closeSheet(); });
     var hv = (location.hash || "").slice(1); if (V[hv] && hv !== "detail") state.view = hv;
-    render(); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); });
+    render(); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); if (hv === "unlock") sheet("unlock"); });
     setInterval(load, 120000);
   })();
 })();

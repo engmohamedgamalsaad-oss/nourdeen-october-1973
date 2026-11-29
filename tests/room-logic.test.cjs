@@ -73,7 +73,10 @@ for (const x of [...data.discussions, ...data.issues, ...data.pulls]) assert.ok(
 
 // read-only: no write calls, no innerHTML in the page script, explicit proof label
 const js = read("room.js");
-assert.ok(!/method\s*:\s*["'](POST|PUT|PATCH|DELETE)/i.test(js));
+assert.ok(!/method\s*:\s*["'](PUT|PATCH|DELETE)/i.test(js));
+// the single POST goes to the Worker only, with the in-memory key
+assert.equal((js.match(/method\s*:\s*["']POST/g) || []).length, 1);
+assert.ok(/fetch\(L\.WRITE_API/.test(js));
 assert.ok(!/innerHTML|insertAdjacentHTML|eval\(|document\.write/.test(js));
 assert.ok(js.includes("رابط الإثبات"));
 assert.ok(js.includes('card("⏰", "متأخرة"') && js.includes('card("⛔", "متعطّلة"'));
@@ -94,5 +97,17 @@ assert.equal(du.origin + du.pathname, "https://github.com/engmohamedgamalsaad-os
 assert.ok(du.searchParams.get("title").startsWith("[DECISION] ") && du.searchParams.get("body").includes("هدف"));
 assert.ok(L.safeUrl(L.newIssueUrl({ title: "t", body: "b", decision: true })));
 // the page has no write calls and no token: composing/replying hand off to GitHub
-assert.ok(!/Authorization|token\s*[:=]/i.test(js));
+// owner write key: memory only, never persisted, logged, or in the URL/repo
+assert.ok(!/localStorage\.setItem\([^)]*(key|wk|caller)/i.test(js) && !/sessionStorage/.test(js));
+assert.ok(!/console\.(log|info|warn|error|debug)\([^)]*writeKey/.test(js));
+assert.ok(!/location\.(hash|search)[^;]*writeKey|writeKey[^;]*location\./.test(js));
+assert.equal((js.match(/Authorization/g) || []).length, 1);
+assert.ok(js.includes('type: "password"') && js.includes("var writeKey = null"));
+assert.ok(L.WRITE_API === "https://war-room-write.engmohamedgamalsaad4.workers.dev");
+const dp = L.discussionPayload({ title: "عنوان", goal: "هدف", decision: true, category: "مجلس القرارات" });
+assert.ok(dp.payload && dp.payload.title.startsWith("[DECISION] ") && /^DIC_/.test(dp.payload.categoryId));
+assert.ok(L.discussionPayload({ title: "", goal: "x", category: "مجلس القرارات" }).error);
+assert.ok(L.discussionPayload({ title: "x".repeat(130), goal: "x", category: "مجلس القرارات" }).error);
+assert.ok(L.discussionPayload({ title: "x", goal: "x", category: "????" }).error);
+assert.ok(!/[A-Za-z0-9_-]{40,}/.test(read("room.js").replace(/https?:\/\/\S+/g, "")));
 console.log("room-logic tests passed");
