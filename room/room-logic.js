@@ -99,7 +99,44 @@
     return items.slice().sort(function (a, b) { return Date.parse(b.updatedAt) - Date.parse(a.updatedAt); });
   }
 
+
+  // ---- phase 3: decisions and composing (still no tokens, no writes from this page) ----
+  var OWNER = "engmohamedgamalsaad-oss";
+  var DEC_LABELS = { "owner-approved": "APPROVED", "owner-rejected": "REJECTED", "owner-changes": "CHANGES" };
+  function isDecision(it) { return lower(it.labels).indexOf("decision") >= 0 || /^\s*\[DECISION\]/i.test(it.title || ""); }
+  // A decision is resolved ONLY by a decision label whose GitHub-recorded actor is the owner login.
+  // Labels added by anyone else are ignored. The latest owner label event wins; if the owner later removed it, it is pending again.
+  function decisionState(events, owner) {
+    owner = owner || OWNER;
+    var cur = null, at = null;
+    (events || []).slice().sort(function (a, b) { return Date.parse(a.created_at) - Date.parse(b.created_at); }).forEach(function (e) {
+      var name = e.label && e.label.name, k = DEC_LABELS[name];
+      if (!k || !e.actor || e.actor.login !== owner) return;
+      if (e.event === "labeled") { cur = k; at = e.created_at; }
+      else if (e.event === "unlabeled" && cur === k) { cur = null; at = null; }
+    });
+    return cur ? { result: cur, by: owner, at: at } : { result: "PENDING", by: null, at: null };
+  }
+  // Prefilled GitHub "new discussion" link. The person submits it on GitHub under their own login.
+  function newDiscussionUrl(f) {
+    var body = "";
+    function sec(t, v) { v = String(v || "").trim(); if (v) body += "## " + t + "\n" + v + "\n\n"; }
+    sec("الهدف", f.goal); sec("السياق", f.ctx); sec("المطلوب من المالك", f.need);
+    if (f.links) sec("روابط", f.links);
+    if (f.decision) body += "- [x] قرار محتاج موافقة المالك (label: decision)\n";
+    var title = (f.decision ? "[DECISION] " : "") + String(f.title || "").trim();
+    var q = "title=" + encodeURIComponent(title.slice(0, 200)) + "&body=" + encodeURIComponent(body.slice(0, 4000));
+    if (f.category) q = "category=" + encodeURIComponent(f.category) + "&" + q;
+    return REPO_URL + "/discussions/new?" + q;
+  }
+  function newIssueUrl(f) {
+    var title = (f.decision ? "[DECISION] " : "") + String(f.title || "").trim();
+    var labels = f.decision ? "decision,needs-owner" : "";
+    return REPO_URL + "/issues/new?title=" + encodeURIComponent(title.slice(0, 200)) + "&body=" + encodeURIComponent(String(f.body || "").slice(0, 4000)) + (labels ? "&labels=" + labels : "");
+  }
+
   root.RoomLogic = {
+    OWNER: OWNER, isDecision: isDecision, decisionState: decisionState, newDiscussionUrl: newDiscussionUrl, newIssueUrl: newIssueUrl,
     REPO_URL: REPO_URL, STALL_DAYS: STALL_DAYS, ACTIVE_HOURS: ACTIVE_HOURS,
     safeUrl: safeUrl, dueOf: dueOf, isOpen: isOpen, statusOf: statusOf, isLate: isLate, isStalled: isStalled,
     needsOwner: needsOwner, dataAge: dataAge, FRESH_MIN: FRESH_MIN, HELP_STATES: HELP_STATES, allItems: allItems, lastSeen: lastSeen, instanceStatus: instanceStatus, sortRecent: sortRecent,

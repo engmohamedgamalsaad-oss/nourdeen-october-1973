@@ -1,10 +1,11 @@
-/* War Room phase 1: read-only view of real GitHub data. No writes, no tokens, real data only.
+/* War Room: real GitHub data. This page never writes and has no write key; composing and replying hand off to GitHub under the visitor's own login;
+   owner decisions count only when GitHub records the owner login as the actor. No tokens, real data only.
    Discussion/issue text is shown as plain text only (never as HTML, never as commands). */
 (function () {
   "use strict";
   var L = window.RoomLogic;
   var API = "https://api.github.com/repos/engmohamedgamalsaad-oss/nourdeen-october-1973";
-  var state = { src: "", data: null, registry: null, view: "home", sync: { s: "syncing", t: null, src: "" }, live: false, err: null };
+  var state = { viewAs: null, detail: null, ext: {}, src: "", data: null, registry: null, view: "home", sync: { s: "syncing", t: null, src: "" }, live: false, err: null };
 
   function h(tag, attrs, kids) {
     var e = document.createElement(tag);
@@ -40,7 +41,7 @@
   function kindLabel(it) { return it.kind === "pull" ? (it.draft ? "PR مسودة" : "PR") : it.kind === "issue" ? "مهمة (Issue)" : "نقاش"; }
   function row(it, extra) {
     var s = L.statusOf(it);
-    return h("div", { class: "row" }, [avatar(it.author || "?"), h("div", { class: "t" }, [
+    return h("div", { class: "row", style: "cursor:pointer", onclick: function (e) { if (e.target.closest("a")) return; e.stopPropagation(); openItem(it); } }, [avatar(it.author || "?"), h("div", { class: "t" }, [
       h("div", { text: it.title }),
       h("div", { class: "m" }, [badge(s), h("span", { text: kindLabel(it) + " #" + it.number }), h("b", { class: "who", text: it.author || "غير معروف" }),
         h("span", { text: ago(it.updatedAt) })].concat(extra || [], [proof(it)]))])]);
@@ -52,11 +53,13 @@
     if (!items.length) c.appendChild(h("p", { class: "empty", text: "مفيش حاجة هنا ✓" }));
     items.slice(0, 5).forEach(function (it) { c.appendChild(mk(it)); });
     if (items.length > 5) c.appendChild(h("p", { class: "note", text: "و " + (items.length - 5) + " كمان في الصفحة المخصصة" }));
-    if (goto) c.addEventListener("click", function (e) { if (e.target.closest("a")) return; go(goto); });
+    if (goto) c.addEventListener("click", function (e) { if (e.target.closest("a") || e.target.closest(".row")) return; go(goto); });
     return c;
   }
   var lbl = function (t) { return h("div", { class: "lbl" }, [h("span", { text: t })]); };
 
+  function viewLogin() { if (!state.viewAs) return null; if (state.viewAs === "owner") return L.OWNER; var r = state.registry && state.registry.instances.filter(function (i) { return i.id === state.viewAs; })[0]; return r ? r.github : null; }
+  function mine(i) { var g = viewLogin(); return !g || i.author === g; }
   function items() { return L.allItems(state.data); }
   function openItems() { return items().filter(L.isOpen); }
 
@@ -90,18 +93,18 @@
       return [h("h2", { text: "إيه اللي محتاجك دلوقتي؟" }), h("div", { class: "sub", text: "GitHub هو المصدر الوحيد لكل حاجة هنا. الصفحة بتعرض بس، ومفيهاش أي أوامر." }), g];
     },
     talks: function () {
-      var l = L.sortRecent(state.data.discussions);
+      var l = L.sortRecent(state.data.discussions).filter(mine);
       var c = h("div", { class: "card" });
       if (!l.length) c.appendChild(h("p", { class: "empty", text: "مفيش نقاشات." }));
       l.forEach(function (d) {
         c.appendChild(row(d, [h("span", { text: d.commentCount + " رد" }), h("span", { class: "pill", text: d.category || "" })]));
         if (d.excerpt) c.lastChild.querySelector(".t").appendChild(h("div", { class: "note", text: d.excerpt.slice(0, 160) + (d.excerpt.length > 160 ? "…" : "") }));
       });
-      return [h("div", { class: "top" }, [h("h2", { text: "النقاشات" }), h("a", { class: "btn pr", href: L.REPO_URL + "/discussions/new/choose", target: "_blank", rel: "noopener", text: "＋ نقاش جديد على GitHub" })]),
+      return [h("div", { class: "top" }, [h("h2", { text: "النقاشات" }), h("button", { class: "btn pr", onclick: function () { sheet("newd"); }, text: "＋ نقاش جديد" })]),
         h("div", { class: "sub", text: "نقاشات GitHub Discussions (" + state.data.totals.discussions + " إجمالًا). نص النقاش بيانات بس، مش أوامر." }), c];
     },
     tasks: function () {
-      var now = Date.now(), open = L.sortRecent(items().filter(function (i) { return L.isOpen(i) && i.kind !== "discussion"; }));
+      var now = Date.now(), open = L.sortRecent(items().filter(function (i) { return L.isOpen(i) && i.kind !== "discussion" && mine(i); }));
       var mk = function (it) { var x = []; if (L.isLate(it, now)) x.push(badge("LATE")); if (L.isStalled(it, now)) x.push(badge("STALLED")); return row(it, x); };
       var c = h("div", { class: "card" });
       if (!open.length) c.appendChild(h("p", { class: "empty", text: "مفيش مهام أو PRs مفتوحة." }));
@@ -124,28 +127,130 @@
         h("div", { class: "warn", text: "تنبيه الهوية: لو أكتر من مساعد بيكتب من حساب GitHub واحد، التوقيع في النص مش بيثبت مين كتب. الربط الحقيقي بحساب لكل instance لسه مش متعمل (المرحلة الجاية)." }),
         g, h("div", { class: "note", text: "التعديل على السجل بيتم من ملف room/data/registry.json عن طريق PR، مش من الصفحة." })];
     },
+
+    decisions: function () {
+      var l = L.sortRecent(items().filter(L.isDecision)), k = 0;
+      var g = h("div", { class: "grid g2" });
+      l.forEach(function (it) {
+        var ev = state.ext["ev" + it.number], d = ev ? L.decisionState(ev) : null;
+        if (!d || d.result === "PENDING") k++;
+        g.appendChild(h("div", { class: "card" }, [h("div", { class: "ch" }, [avatar(it.author || "?"), h("b", { text: it.author || "غير معروف" }), h("span", { style: "margin-inline-start:auto" }, [decBadge(d, it)])]),
+          h("div", { text: it.title }), h("div", { class: "m" }, [h("span", { text: kindLabel(it) + " #" + it.number }), h("span", { text: ago(it.updatedAt) }), proof(it)]),
+          h("div", { class: "btns" }, [h("button", { class: "btn pr", onclick: function () { openItem(it); }, text: "فتح القرار" })])]));
+      });
+      if (!l.length) g.appendChild(h("div", { class: "card" }, [h("p", { class: "empty", text: "مفيش قرارات. أي مهمة عليها label باسم decision أو عنوانها يبدأ بـ [DECISION] بتظهر هنا." })]));
+      return [h("h2", { text: "مركز القرارات" }), h("div", { class: "sub", text: l.length + " قرار على GitHub." }),
+        h("div", { class: "warn", text: "🔒 القرار ما بيتحسبش إلا لو GitHub مسجّل إن label القرار (owner-approved أو owner-rejected أو owner-changes) اتحط من حساب المالك @" + L.OWNER + ". أي label من حساب تاني بيتجاهل. الصفحة بتتحقق من سجل GitHub، ومفيش زر هنا بيعتمد من نفسه." }), g];
+    },
+    detail: function () {
+      var it = state.detail; if (!it) return [h("p", { class: "empty", text: "اختار عنصر الأول." })];
+      var cm = state.ext["cm" + it.number], ev = state.ext["ev" + it.number], isD = L.isDecision(it), d = ev ? L.decisionState(ev) : null;
+      var out = [h("div", { class: "top" }, [h("button", { class: "btn", onclick: function () { go(state.from || "talks"); }, text: "→ رجوع" }), proof(it)]),
+        h("h2", { text: it.title }), h("div", { class: "m" }, [badge(L.statusOf(it)), h("span", { text: kindLabel(it) + " #" + it.number }), h("b", { class: "who", text: it.author || "غير معروف" }), h("span", { text: ago(it.updatedAt) })])];
+      if (it.excerpt || it.body) out.push(h("div", { class: "card sec" }, [h("h4", { text: "المحتوى (نص فقط)" }), h("p", { text: (it.body || it.excerpt || "").slice(0, 1200) })]));
+      if (isD) {
+        var c = h("div", { class: "card sec", style: "border-color:var(--ac)" }, [h("h3", { text: "⚖️ قرار المالك" }), h("div", { style: "margin-top:6px" }, [decBadge(d, it)])]);
+        if (d && d.result !== "PENDING") c.appendChild(h("p", { class: "note", text: "اتسجّل على GitHub من @" + d.by + " بتاريخ " + new Date(d.at).toLocaleString("ar-EG") }));
+        else c.appendChild(h("div", { class: "btns" }, [["APPROVED", "موافقة", "ok"], ["REJECTED", "رفض", "no"], ["CHANGES", "طلب تعديل", "ed"]].map(function (x) { return h("button", { class: "btn d " + x[2], onclick: function () { sheet("dec", { it: it, k: x[0], t: x[1] }); }, text: x[1] }); })));
+        out.push(c);
+      }
+      var cc = h("div", { class: "card sec" }, [h("h3", { text: "الردود (" + (cm ? cm.length : it.commentCount || 0) + ")" })]);
+      if (it.kind === "discussion") cc.appendChild(h("p", { class: "note", text: "ردود النقاشات بتتقرا من GitHub مباشرة عبر رابط الإثبات." }));
+      else if (!cm) cc.appendChild(h("p", { class: "empty", text: state.ext["cmerr" + it.number] ? "تعذّر تحميل الردود (" + state.ext["cmerr" + it.number] + ")." : "جاري التحميل…" }));
+      else if (!cm.length) cc.appendChild(h("p", { class: "empty", text: "مفيش ردود لسه." }));
+      (cm || []).forEach(function (x) { cc.appendChild(h("div", { class: "row" }, [avatar(x.user && x.user.login || "?", 28), h("div", { class: "t" }, [h("div", { class: "m" }, [h("b", { class: "who", text: x.user && x.user.login || "?" }), h("span", { text: ago(x.created_at) })]), h("div", { style: "white-space:pre-wrap", text: String(x.body || "").slice(0, 1500) })])])); });
+      out.push(cc);
+      out.push(h("div", { class: "card sec" }, [h("div", { class: "ch" }, [h("b", { text: "اكتب ردك" }), h("span", { class: "m", style: "margin-inline-start:auto", text: "بيتبعت من حساب GitHub بتاعك أنت" })]),
+        h("textarea", { id: "rb", rows: "3", placeholder: "اكتب ردك هنا… وتقدر تكتب @ لمنشن" }),
+        h("div", { class: "btns" }, [h("button", { class: "btn pr", onclick: function () { sendReply(it); }, text: "انسخ وافتح الرد على GitHub" })]),
+        h("p", { class: "note", text: "الصفحة مفيهاش مفتاح كتابة. الرد بيتنسخ وبيتفتح لك مكان الرد على GitHub، وتضغط Comment هناك. ده اللي بيثبت إن الرد من حسابك." })]));
+      return out;
+    },
     log: function () {
       var l = L.sortRecent(items()).slice(0, 40);
       return [h("h2", { text: "سجل النشاط" }), h("div", { class: "sub", text: "آخر ٤٠ تحديث على النقاشات والمهام والـ PRs، مع رابط الإثبات لكل واحد." }), h("div", { class: "card tl" }, l.map(logItem))];
     }
   };
+
+  function decBadge(d, it) {
+    if (!d) return badge(it.state === "open" ? "NEEDS" : "DONE");
+    var m = { PENDING: ["NEEDS", "مستني المالك"], APPROVED: ["DONE", "تمت الموافقة"], REJECTED: ["BLOCKED", "مرفوض"], CHANGES: ["DOING", "طُلب تعديل"] }[d.result];
+    return h("span", { class: "badge " + m[0], text: m[1] });
+  }
+  function openItem(it) { state.from = state.view === "detail" ? state.from : state.view; state.detail = it; go("detail"); loadItemExt(it); }
+  function loadItemExt(it) {
+    if (it.kind === "discussion") return;
+    var n = it.number;
+    getJson(API + "/issues/" + n + "/events?per_page=100").then(function (e) { state.ext["ev" + n] = e; render(); }).catch(function () {});
+    if (!state.ext["cm" + n]) getJson(API + "/issues/" + n + "/comments?per_page=50").then(function (c) { state.ext["cm" + n] = c; render(); }).catch(function (e) { state.ext["cmerr" + n] = e.message; render(); });
+  }
+  function toast(m) { var t = $("#toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.i); toast.i = setTimeout(function () { t.style.display = "none"; }, 2600); }
+  function closeSheet() { $("#ov").classList.remove("show"); }
+  function sendReply(it) {
+    var t = ($("#rb").value || "").trim(); if (!t) { toast("اكتب الرد الأول"); return; }
+    var u = L.safeUrl(it.url); if (!u) { toast("الرابط مش متاح"); return; }
+    var done = function () { toast("اتنسخ الرد. الصق وارسل على GitHub"); window.open(u + "#issuecomment-new", "_blank", "noopener"); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { window.open(u, "_blank", "noopener"); toast("انسخ الرد يدويًا"); }); else done();
+  }
+  function fld(id, label, rows, ph) { return [h("label", { text: label }), h("textarea", { id: id, rows: String(rows), placeholder: ph || "" })]; }
+  function sheet(k, a) {
+    var sh = $("#sheet"); sh.textContent = ""; var K = [];
+    if (k === "newd") {
+      var cats = ["الاجتماعات العامة", "العصف الذهني", "مجلس القرارات", "المشروعات", "الطوارئ"];
+      K = [h("h3", { text: "＋ نقاش جديد" }), h("div", { class: "sub", text: "هتتفتح لك صفحة GitHub جاهزة. تضغط Create هناك بحسابك." }),
+        h("label", { text: "العنوان *" }), h("input", { id: "f_t", placeholder: "عنوان واضح" })]
+        .concat(fld("f_g", "الهدف *", 2, "إيه اللي عايزين نوصله؟"), fld("f_c", "السياق", 3, "المعلومات الأساسية"), fld("f_n", "المطلوب من المالك (قرار أو رد)", 2, ""), fld("f_l", "روابط (رابط في كل سطر)", 2, "https://..."),
+          [h("label", { text: "النوع" }), h("select", { id: "f_k" }, [h("option", { value: "discussion", text: "نقاش (Discussion)" }), h("option", { value: "issue", text: "مهمة (Issue)" })]),
+          h("label", { text: "التصنيف" }), h("select", { id: "f_cat" }, cats.map(function (c) { return h("option", { value: c, text: c }); })),
+          h("label", { class: "chk" }, [h("input", { type: "checkbox", id: "f_d" }), "ده قرار محتاج موافقة رسمية من المالك"]),
+          h("div", { class: "btns" }, [h("button", { class: "btn pr", onclick: submitNew, text: "افتح على GitHub" }), h("button", { class: "btn", onclick: closeSheet, text: "إلغاء" })])]);
+    } else if (k === "acct") {
+      var viewing = state.viewAs;
+      var opts = [{ id: null, n: "زائر", g: null }, { id: "owner", n: "المالك", g: L.OWNER }].concat(state.registry ? state.registry.instances.filter(function (i) { return i.github; }).map(function (i) { return { id: i.id, n: i.name, g: i.github }; }) : []);
+      K = [h("h3", { text: "🔐 الجلسة والحساب" }), h("div", { class: "sum" }, [h("div", {}, [h("span", { text: "الكتابة من الصفحة" }), h("b", { text: "غير متاحة" })]), h("div", {}, [h("span", { text: "هوية الكتابة" }), h("b", { text: "حسابك على GitHub" })]), h("div", {}, [h("span", { text: "حساب المالك المعتمد" }), h("b", { dir: "ltr", text: "@" + L.OWNER })])]),
+        h("div", { class: "warn", text: "التبديل هنا بيغيّر العرض بس (بيفلتر المهام والنقاشات على اللي كتبها الحساب ده). مش بيغيّر مين بيكتب. الكتابة بتتم على GitHub بحساب اللي فاتح الصفحة، والموافقات من المالك بس." }),
+        h("label", { text: "عرض كـ" })].concat(opts.map(function (o) { return h("button", { class: "btn" + (viewing === o.id ? " pr" : ""), style: "display:block;width:100%;margin:4px 0;text-align:start", onclick: function () { state.viewAs = o.id; closeSheet(); toast(o.id ? "عرض كـ " + o.n : "عرض كزائر"); render(); } }, [o.n + (o.g ? "  @" + o.g : "")]); }),
+        [h("div", { class: "note", text: "المساعدين اللي ليهم حساب GitHub مربوط في السجل بس هم اللي بيظهروا." })]);
+    } else if (k === "dec") {
+      K = [h("h3", { text: "تأكيد القرار" }), h("div", { class: "sum" }, [h("div", {}, [h("span", { text: "القرار" }), h("b", { text: a.t })]), h("div", {}, [h("span", { text: "البند" }), h("b", { text: a.it.title })])]),
+        h("div", { class: "warn", text: "الصفحة مش بتعتمد من نفسها. افتح البند على GitHub بحساب المالك @" + L.OWNER + " وحط label: " + { APPROVED: "owner-approved", REJECTED: "owner-rejected", CHANGES: "owner-changes" }[a.k] + ". ترجع هنا والصفحة تقرا السجل وتتحقق إن اللي حطه هو المالك." }),
+        h("div", { class: "btns" }, [proof(a.it), h("button", { class: "btn", onclick: closeSheet, text: "تمام" })])];
+    }
+    K.forEach(function (e) { sh.appendChild(typeof e === "string" ? document.createTextNode(e) : e); });
+    $("#ov").classList.add("show");
+  }
+  function submitNew() {
+    var v = function (id) { return ($("#" + id).value || "").trim(); };
+    if (!v("f_t") || !v("f_g")) { toast("العنوان والهدف مطلوبين"); return; }
+    var f = { title: v("f_t"), goal: v("f_g"), ctx: v("f_c"), need: v("f_n"), links: v("f_l"), decision: $("#f_d").checked, category: v("f_cat") };
+    var u;
+    if ($("#f_k").value === "issue") { var b = ""; [["الهدف", f.goal], ["السياق", f.ctx], ["المطلوب من المالك", f.need], ["روابط", f.links]].forEach(function (x) { if (x[1]) b += "## " + x[0] + "\n" + x[1] + "\n\n"; }); u = L.newIssueUrl({ title: f.title, body: b, decision: f.decision }); }
+    else u = L.newDiscussionUrl(f);
+    if (!L.safeUrl(u)) { toast("تعذّر تجهيز الرابط"); return; }
+    closeSheet(); window.open(u, "_blank", "noopener"); toast("اتفتحت صفحة GitHub. اضغط Create هناك");
+  }
+
   function logItem(it) {
     return h("div", { class: "it" }, [h("div", { class: "ch", style: "margin:0" }, [avatar(it.author || "?", 26), h("b", { text: it.author || "غير معروف" }), badge(L.statusOf(it))]),
       h("div", { text: it.title }), h("div", { class: "m" }, [h("span", { text: kindLabel(it) + " #" + it.number }), h("span", { text: ago(it.updatedAt) }), proof(it)])]);
   }
 
-  var NAV = [["home", "🏠", "الرئيسية"], ["talks", "💬", "النقاشات"], ["tasks", "✅", "المهام"], ["team", "🤖", "المساعدين"], ["log", "🕘", "السجل"]];
+  var NAV = [["home", "🏠", "الرئيسية"], ["talks", "💬", "النقاشات"], ["decisions", "⚖️", "القرارات"], ["tasks", "✅", "المهام"], ["team", "🤖", "المساعدين"], ["log", "🕘", "السجل"]];
   function go(v) { state.view = v; try { history.replaceState(null, "", "#" + v); } catch (e) {} render(); window.scrollTo(0, 0); }
   function nav() {
     var side = $("#side"); side.textContent = "";
     side.appendChild(h("div", { class: "brand" }, [h("span", { class: "logo", style: "display:grid", text: "خ" }), h("div", {}, [h("b", { text: "غرفة التعاون" }), h("div", { class: "mut sm", text: "خالدون عبر التاريخ" })])]));
-    side.appendChild(h("a", { class: "btn pr", href: L.REPO_URL + "/discussions/new/choose", target: "_blank", rel: "noopener", style: "text-align:center", text: "＋ نقاش جديد على GitHub" }));
+    side.appendChild(h("button", { class: "btn pr", onclick: function () { sheet("newd"); }, text: "＋ نقاش جديد" }));
     side.appendChild(lbl("التنقّل"));
     var tabs = $("#tabs"); tabs.textContent = "";
     NAV.forEach(function (n) {
       side.appendChild(h("button", { class: "nb" + (n[0] === state.view ? " on" : ""), onclick: function () { go(n[0]); } }, [h("span", { text: n[1] }), n[2]]));
       tabs.appendChild(h("button", { class: n[0] === state.view ? "on" : "", onclick: function () { go(n[0]); } }, [h("span", { text: n[1] }), n[2]]));
     });
+  }
+  function acctUI() {
+    var a = $("#acct"), g = viewLogin(); a.textContent = "";
+    a.appendChild(h("span", { class: "dt ok" })); a.appendChild(h("span", {}, [h("b", { text: g ? "عرض كـ @" + g : "زائر · الكتابة على GitHub" }), h("small", { text: "اضغط للتبديل أو التفاصيل" })]));
   }
   function syncUI() {
     var s = state.sync, t = { ok: "متصل", syncing: "جاري المزامنة…", fail: "فشلت المزامنة" }[s.s];
@@ -162,7 +267,7 @@
       V[state.view]().forEach(function (e) { v.appendChild(e); });
     } else if (state.err) v.appendChild(h("div", { class: "banner bad", text: "تعذّر تحميل البيانات: " + state.err }));
     else v.appendChild(h("div", { class: "banner", text: "جاري التحميل…" }));
-    nav(); syncUI();
+    nav(); syncUI(); acctUI();
   }
 
   function fromRest(x, kind) {
@@ -206,9 +311,9 @@
     var dk = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme:dark)").matches;
     document.documentElement.dataset.theme = dk ? "dark" : "light"; $("#tg").textContent = dk ? "☀️" : "🌙";
     $("#tg").addEventListener("click", theme); $("#rf").addEventListener("click", load);
-    $("#newd").setAttribute("href", L.REPO_URL + "/discussions/new/choose");
-    var hv = (location.hash || "").slice(1); if (V[hv]) state.view = hv;
-    render(); load();
+    $("#newd").addEventListener("click", function () { sheet("newd"); }); $("#acct").addEventListener("click", function () { sheet("acct"); }); $("#ov").addEventListener("click", function (e) { if (e.target === this) closeSheet(); });
+    var hv = (location.hash || "").slice(1); if (V[hv] && hv !== "detail") state.view = hv;
+    render(); load().then(function () { var m = /^item-(\d+)$/.exec(hv), f = items().filter(function (i) { return m && i.number === +m[1]; })[0]; if (f) openItem(f); if (hv === "new") sheet("newd"); if (hv === "acct") sheet("acct"); });
     setInterval(load, 120000);
   })();
 })();
