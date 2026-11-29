@@ -107,3 +107,4 @@ aside .nb{background:none;width:100%}
 #acct{flex:1 1 220px}
 #sy{flex:1 1 220px;max-width:100%}
 @media(min-width:900px){#sy{flex:none}}
+.chk{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:14px;cursor:pointer}.chk input{width:auto;margin:0}
