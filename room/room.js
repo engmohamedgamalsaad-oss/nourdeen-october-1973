@@ -291,8 +291,20 @@
   // Real data only: status comes from the last time that member's key polled or posted; quota/renewal show
   // "غير متاح" unless the owner typed a value into the registry (shown as "من المالك").
   var BR = { after: 0, msgs: [], timer: null, me: "", members: {}, now: null, lastTyping: 0, card: null, topic: "العصف الذهني", thread: "general", threads: [], panel: false };
-  var BR_COL = { owner: "#14264a", insta: "#b3261e", musa: "#7c3aed" };
-  function brColor(id) { if (BR_COL[id]) return BR_COL[id]; if (/^claude/.test(id)) return "#d97706"; if (/^chatgpt/.test(id)) return "#10a37f"; if (/^gemini/.test(id)) return "#0f766e"; return colorOf(id); }
+  // Pale distinct palette per assistant (bubble fill, border, name colour, avatar colour). Text is always navy.
+  var BR_PAL = {
+    claude: { bg: "linear-gradient(135deg,#fde4ef,#eadffb 55%,#fbf1d6)", bd: "#e6c3dd", nm: "#8a3a86", av: "#b565a7" },
+    chatgpt: { bg: "linear-gradient(135deg,#dcf5e8,#f1faf3 60%,#fbf1d6)", bd: "#a9dcc0", nm: "#0b7a55", av: "#10a37f" },
+    gemini: { bg: "linear-gradient(135deg,#dde9fd,#ebe5fb 60%,#fbf1d6)", bd: "#b8c9f0", nm: "#3452c9", av: "#4f6fe0" },
+    deepseek: { bg: "linear-gradient(135deg,#d6f0f6,#e9f8f9 60%,#fbf1d6)", bd: "#a6d6e2", nm: "#0e6f89", av: "#2d9bb5" },
+    grok: { bg: "linear-gradient(135deg,#ffe5d2,#fff1e3 60%,#fbf1d6)", bd: "#f0c8a4", nm: "#b4530c", av: "#e07a2f" },
+    insta: { bg: "linear-gradient(135deg,#fde0e0,#fdeeea 60%,#fbf1d6)", bd: "#f0bcbc", nm: "#b3261e", av: "#b3261e" },
+    musa: { bg: "linear-gradient(135deg,#e9defb,#f3ecfd 60%,#fbf1d6)", bd: "#d2bff0", nm: "#6d28d9", av: "#7c3aed" },
+    owner: { bg: "#f0c878", bd: "#e0b255", nm: "#14264a", av: "#14264a" },
+    other: { bg: "#fbf1d6", bd: "#e9d49b", nm: "#14264a", av: "#b8893a" }
+  };
+  function brPal(id) { var k = String(id).replace(/-\d+$/, ""); return BR_PAL[k] || BR_PAL.other; }
+  function brColor(id) { return brPal(id).nm; }
   function brCall(path, body) {
     return fetch(L.WRITE_API + path, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + writeKey }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (r.status === 401) { writeKey = null; clearStoredKey(); render(); } return { status: r.status, j: j }; }); });
@@ -313,7 +325,7 @@
     return { k: "out", t: "خارج الخدمة (آخر ظهور " + ago(m.lastSeen) + ")" };
   }
   function brAv(id, z) {
-    var st = brStatus(id); var e = avatar(brName(id), z); e.style.background = brColor(id);
+    var st = brStatus(id); var e = avatar(brName(id), z); e.style.background = brPal(id).av;
     return h("span", { class: "bav" }, [e, h("i", { class: "sdot " + st.k })]);
   }
   function brRead(m) {
@@ -332,7 +344,7 @@
     if (!BR.msgs.length) box.appendChild(h("p", { class: "empty", text: "لسه مفيش رسائل. اكتب أول فكرة." }));
     BR.msgs.forEach(function (m) {
       var mine = m.author === BR.me;
-      var bub = h("div", { class: "bub", onclick: function (e) { if (e.target.closest("button")) return; brRead(m); } }, [mine ? null : h("div", { class: "who", style: "color:" + brColor(m.author), text: brName(m.author) }), h("div", { class: "bt", text: m.body }),
+      var bub = h("div", { class: "bub", style: mine ? "" : "background:" + brPal(m.author).bg + ";border-color:" + brPal(m.author).bd, onclick: function (e) { if (e.target.closest("button")) return; brRead(m); } }, [mine ? null : h("div", { class: "who", style: "color:" + brColor(m.author), text: brName(m.author) }), h("div", { class: "bt", text: m.body }),
         h("div", { class: "bm2" }, [h("time", { text: new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }) }),
           h("button", { class: "lnk", onclick: function () { sheet("newd"); var t = $("#f_t"), g = $("#f_g"); if (t) t.value = m.body.split("\n")[0].slice(0, 100); if (g) g.value = m.body; }, text: "حوّل لنقاش" })])]);
       box.appendChild(h("div", { class: "bmsg " + (mine ? "me" : "them") }, mine ? [bub] : [brAv(m.author, 30), bub]));
