@@ -293,6 +293,12 @@
   var BR = { after: 0, msgs: [], timer: null, me: "", members: {}, now: null, lastTyping: 0, card: null, topic: "العصف الذهني", thread: "general", threads: [], panel: false };
   // Pale distinct palette per assistant (bubble fill, border, name colour, avatar colour). Text is always navy.
   var BR_PAL = {
+    "claude-1": { bg: "linear-gradient(135deg,#fde0ee,#fdeef5 60%,#fbf1d6)", bd: "#eeb5d2", nm: "#a02a6c", av: "#d1569a" },
+    "claude-2": { bg: "linear-gradient(135deg,#e4d9fc,#efe8fd 60%,#fbf1d6)", bd: "#c9b6f0", nm: "#5b32b4", av: "#7e57d6" },
+    "claude-3": { bg: "linear-gradient(135deg,#fdd9c4,#fee9d9 60%,#fbf1d6)", bd: "#efb994", nm: "#a24a1c", av: "#d9773a" },
+    "chatgpt-1": { bg: "linear-gradient(135deg,#d6f4e4,#eaf9f0 60%,#fbf1d6)", bd: "#9fd9bb", nm: "#0b7a55", av: "#10a37f" },
+    "chatgpt-2": { bg: "linear-gradient(135deg,#e6f1bf,#f2f8da 60%,#fbf1d6)", bd: "#c8dc86", nm: "#5a7410", av: "#8aa62a" },
+    "chatgpt-3": { bg: "linear-gradient(135deg,#c9eeee,#e1f6f5 60%,#fbf1d6)", bd: "#8ccfcf", nm: "#0f6b6b", av: "#1f9a9a" },
     claude: { bg: "linear-gradient(135deg,#fde4ef,#eadffb 55%,#fbf1d6)", bd: "#e6c3dd", nm: "#8a3a86", av: "#b565a7" },
     chatgpt: { bg: "linear-gradient(135deg,#dcf5e8,#f1faf3 60%,#fbf1d6)", bd: "#a9dcc0", nm: "#0b7a55", av: "#10a37f" },
     gemini: { bg: "linear-gradient(135deg,#dde9fd,#ebe5fb 60%,#fbf1d6)", bd: "#b8c9f0", nm: "#3452c9", av: "#4f6fe0" },
@@ -303,7 +309,7 @@
     owner: { bg: "#f0c878", bd: "#e0b255", nm: "#14264a", av: "#14264a" },
     other: { bg: "#fbf1d6", bd: "#e9d49b", nm: "#14264a", av: "#b8893a" }
   };
-  function brPal(id) { var k = String(id).replace(/-\d+$/, ""); return BR_PAL[k] || BR_PAL.other; }
+  function brPal(id) { var f = String(id); return BR_PAL[f] || BR_PAL[f.replace(/-\d+$/, "")] || BR_PAL.other; }
   function brColor(id) { return brPal(id).nm; }
   function brCall(path, body) {
     return fetch(L.WRITE_API + path, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + writeKey }, body: JSON.stringify(body) })
