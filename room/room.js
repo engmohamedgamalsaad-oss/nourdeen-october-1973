@@ -245,10 +245,10 @@
           h("div", { class: "btns" }, [h("button", { class: "btn pr", onclick: submitNew, text: "افتح على GitHub" }), h("button", { class: "btn", onclick: closeSheet, text: "إلغاء" })])]);
     } else if (k === "acct") {
       var viewing = state.viewAs;
-      var opts = [{ id: null, n: "Guest", g: null }, { id: "owner", n: "Admin", g: L.OWNER }].concat(state.registry ? state.registry.instances.filter(function (i) { return i.github; }).map(function (i) { return { id: i.id, n: i.name, g: i.github }; }) : []);
-      K = [h("h3", { text: "🔐 الجلسة والحساب" }), h("div", { class: "sum" }, [h("div", {}, [h("span", { text: "هوية الكتابة" }), h("b", { text: writeReady() ? "Admin" : "Guest" })]), h("div", {}, [h("span", { text: "حساب المالك المعتمد" }), h("b", { dir: "ltr", text: "@" + L.OWNER })])]),
+      var opts = [{ id: null, n: "Guest", g: null }, { id: "owner", n: "Administrator", g: L.OWNER }].concat(state.registry ? state.registry.instances.filter(function (i) { return i.github; }).map(function (i) { return { id: i.id, n: i.name, g: i.github }; }) : []);
+      K = [h("h3", { text: "🔐 الجلسة والحساب" }), h("div", { class: "sum" }, [h("div", {}, [h("span", { text: "هوية الكتابة" }), h("b", { text: writeReady() ? "Administrator" : "Guest" })])]),
         h("div", { class: "warn", text: "التبديل هنا بيغيّر العرض بس (بيفلتر المهام والنقاشات على اللي كتبها الحساب ده). مش بيغيّر مين بيكتب. من غير تفعيل الكتابة، الكتابة بتتم على GitHub بحسابك. ومع تفعيلها بمفتاح المالك، النقاشات والردود بتتنشر باسم المالك. والموافقات من المالك بس." }),
-        h("div", { class: "sum" }, [h("div", {}, [h("span", { text: "كتابة مباشرة من الصفحة" }), h("b", { text: writeReady() ? (storedKey() ? "مفعّلة (محفوظة على الجهاز ده)" : "مفعّلة (الجلسة دي بس)") : "مقفولة" })])]), h("div", { class: "btns" }, [writeReady() ? h("button", { class: "btn", onclick: changeKey, text: "تغيير المفتاح" }) : "", writeReady() ? h("button", { class: "btn", onclick: lockWrite, text: "اقفل الكتابة" }) : h("button", { class: "btn pr", onclick: function () { sheet("unlock"); }, text: "🔑 فعّل الكتابة" })]), h("label", { text: "عرض كـ" })].concat(opts.map(function (o) { return h("button", { class: "btn" + (viewing === o.id ? " pr" : ""), style: "display:block;width:100%;margin:4px 0;text-align:start", onclick: function () { state.viewAs = o.id; closeSheet(); toast(o.id ? "عرض كـ " + o.n : "عرض كزائر"); render(); } }, [o.n + (o.g ? "  @" + o.g : "")]); }),
+        h("div", { class: "sum" }, [h("div", {}, [h("span", { text: "كتابة مباشرة من الصفحة" }), h("b", { text: writeReady() ? (storedKey() ? "مفعّلة (محفوظة على الجهاز ده)" : "مفعّلة (الجلسة دي بس)") : "مقفولة" })])]), h("div", { class: "btns" }, [writeReady() ? h("button", { class: "btn", onclick: changeKey, text: "تغيير المفتاح" }) : "", writeReady() ? h("button", { class: "btn", onclick: lockWrite, text: "اقفل الكتابة" }) : h("button", { class: "btn pr", onclick: function () { sheet("unlock"); }, text: "🔑 فعّل الكتابة" })]), h("label", { text: "عرض كـ" })].concat(opts.map(function (o) { return h("button", { class: "btn" + (viewing === o.id ? " pr" : ""), style: "display:block;width:100%;margin:4px 0;text-align:start", onclick: function () { state.viewAs = o.id; closeSheet(); toast(o.id ? "عرض كـ " + o.n : "عرض كزائر"); render(); } }, [o.n + (o.g && o.id !== "owner" ? "  @" + o.g : "")]); }),
         [h("div", { class: "note", text: "المساعدين اللي ليهم حساب GitHub مربوط في السجل بس هم اللي بيظهروا." })]);
     } else if (k === "unlock") {
       K = [h("h3", { text: "🔑 تفعيل الكتابة من الصفحة" }),
@@ -304,7 +304,7 @@
   }
   function acctUI() {
     var a = $("#acct"), g = viewLogin(); a.textContent = "";
-    a.appendChild(h("span", { class: "dt ok" })); a.appendChild(h("span", {}, [h("b", { text: g ? "عرض كـ @" + g : (writeReady() ? "Admin" : "Guest") }), h("small", { text: "اضغط للتبديل أو التفاصيل" })]));
+    a.appendChild(h("span", { class: "dt ok" })); a.appendChild(h("span", {}, [h("b", { text: state.viewAs === "owner" ? "Administrator" : g ? "عرض كـ @" + g : (writeReady() ? "Administrator" : "Guest") }), h("small", { text: "اضغط للتبديل أو التفاصيل" })]));
   }
   function syncUI() {
     var s = state.sync, t = { ok: "متصل", syncing: "جاري المزامنة…", fail: "فشلت المزامنة" }[s.s];
