@@ -97,12 +97,17 @@ assert.equal(du.origin + du.pathname, "https://github.com/engmohamedgamalsaad-os
 assert.ok(du.searchParams.get("title").startsWith("[DECISION] ") && du.searchParams.get("body").includes("هدف"));
 assert.ok(L.safeUrl(L.newIssueUrl({ title: "t", body: "b", decision: true })));
 // the page has no write calls and no token: composing/replying hand off to GitHub
-// owner write key: memory only, never persisted, logged, or in the URL/repo
-assert.ok(!/localStorage\.setItem\([^)]*(key|wk|caller)/i.test(js) && !/sessionStorage/.test(js));
+// owner write key: memory by default; localStorage only via the opt-in "remember" box (default off); never logged or in the URL/repo
+assert.ok(!/sessionStorage/.test(js));
 assert.ok(!/console\.(log|info|warn|error|debug)\([^)]*writeKey/.test(js));
 assert.ok(!/location\.(hash|search)[^;]*writeKey|writeKey[^;]*location\./.test(js));
 assert.equal((js.match(/Authorization/g) || []).length, 1);
 assert.ok(js.includes('type: "password"') && js.includes("var writeKey = null"));
+assert.equal((js.match(/localStorage\.setItem\(KEY_STORE/g) || []).length, 1);
+assert.ok(js.includes('id: "wkrem", type: "checkbox"') && !/id: "wkrem"[^}]*checked/.test(js));
+assert.ok(/if \(remember\) storeKey\(v\); else clearStoredKey\(\)/.test(js));
+assert.ok(/status === 401\) \{ writeKey = null; clearStoredKey\(\)/.test(js));
+assert.ok(js.includes("تغيير المفتاح") && js.includes("function changeKey") && !js.includes("انسَ المفتاح"));
 assert.ok(L.WRITE_API === "https://war-room-write.engmohamedgamalsaad4.workers.dev");
 const dp = L.discussionPayload({ title: "عنوان", goal: "هدف", decision: true, category: "مجلس القرارات" });
 assert.ok(dp.payload && dp.payload.title.startsWith("[DECISION] ") && /^DIC_/.test(dp.payload.categoryId));
