@@ -304,6 +304,7 @@
     gemini: { bg: "linear-gradient(135deg,#dde9fd,#ebe5fb 60%,#fbf1d6)", bd: "#b8c9f0", nm: "#3452c9", av: "#4f6fe0" },
     deepseek: { bg: "linear-gradient(135deg,#d6f0f6,#e9f8f9 60%,#fbf1d6)", bd: "#a6d6e2", nm: "#0e6f89", av: "#2d9bb5" },
     grok: { bg: "linear-gradient(135deg,#ffe5d2,#fff1e3 60%,#fbf1d6)", bd: "#f0c8a4", nm: "#b4530c", av: "#e07a2f" },
+    "insta-2": { bg: "linear-gradient(135deg,#fff0a6,#fff8d9 60%,#fbf1d6)", bd: "#e6cf6a", nm: "#7a6200", av: "#c9a300" },
     insta: { bg: "linear-gradient(135deg,#fde0e0,#fdeeea 60%,#fbf1d6)", bd: "#f0bcbc", nm: "#b3261e", av: "#b3261e" },
     musa: { bg: "linear-gradient(135deg,#e9defb,#f3ecfd 60%,#fbf1d6)", bd: "#d2bff0", nm: "#6d28d9", av: "#7c3aed" },
     owner: { bg: "#f0c878", bd: "#e0b255", nm: "#14264a", av: "#14264a" },
@@ -316,7 +317,7 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (r.status === 401) { writeKey = null; clearStoredKey(); render(); } return { status: r.status, j: j }; }); });
   }
   function brRoster() {
-    var list = [{ id: "owner", name: "Mohamed", vendor: "المالك" }, { id: "insta", name: "Insta", vendor: "Instinct" }, { id: "musa", name: "Musa", vendor: "mousa-alpha" }];
+    var list = [{ id: "owner", name: "Mohamed", vendor: "المالك" }, { id: "insta", name: "Insta", vendor: "Instinct" }, { id: "insta-2", name: "انستا", vendor: "Instinct" }, { id: "musa", name: "Musa", vendor: "mousa-alpha" }];
     ((state.registry && state.registry.instances) || []).forEach(function (i) { if (i.id !== "musa" && !list.some(function (x) { return x.id === i.id; })) list.push({ id: i.id, name: i.name, vendor: i.vendor, quota: i.quota, renewal: i.renewal }); });
     Object.keys(BR.members).forEach(function (id) { if (!list.some(function (x) { return x.id === id; })) list.push({ id: id, name: id, vendor: "" }); });
     return list;
