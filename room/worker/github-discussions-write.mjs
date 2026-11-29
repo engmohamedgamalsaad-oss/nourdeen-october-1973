@@ -281,18 +281,31 @@ export async function handleBrainstorm(request, env) {
   if (!body || typeof body !== "object") return jsonResponse({ error: "bad json" }, 400);
   const thread = isStr(body.thread) && /^[a-z0-9-]{1,40}$/.test(body.thread) ? body.thread : "general";
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS brainstorm (id INTEGER PRIMARY KEY AUTOINCREMENT, thread TEXT NOT NULL, author TEXT NOT NULL, body TEXT NOT NULL, ts TEXT NOT NULL)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS presence (assistant_id TEXT PRIMARY KEY, last_seen TEXT NOT NULL, typing_until TEXT)").run();
+  const nowIso = new Date().toISOString();
+  const beat = (typingUntil) => env.DB.prepare("INSERT INTO presence (assistant_id, last_seen, typing_until) VALUES (?,?,?) ON CONFLICT(assistant_id) DO UPDATE SET last_seen=excluded.last_seen, typing_until=COALESCE(excluded.typing_until, presence.typing_until)").bind(caller.assistant_id, nowIso, typingUntil).run();
+  if (path === "/brainstorm/typing") {
+    if (rateLimited(caller.assistant_id)) return jsonResponse({ error: "rate limited" }, 429);
+    await beat(new Date(Date.now() + 6000).toISOString());
+    return jsonResponse({ ok: true }, 200);
+  }
   if (path === "/brainstorm/post") {
     if (rateLimited(caller.assistant_id)) return jsonResponse({ error: "rate limited" }, 429);
     if (!isStr(body.body) || !body.body.trim()) return jsonResponse({ error: "empty" }, 400);
     const text = body.body.trim();
     if (text.length > 4000) return jsonResponse({ error: "too long" }, 400);
-    const r = await env.DB.prepare("INSERT INTO brainstorm (thread, author, body, ts) VALUES (?,?,?,?)").bind(thread, caller.assistant_id, text, new Date().toISOString()).run();
+    const r = await env.DB.prepare("INSERT INTO brainstorm (thread, author, body, ts) VALUES (?,?,?,?)").bind(thread, caller.assistant_id, text, nowIso).run();
+    await beat(nowIso);
+    await env.DB.prepare("UPDATE presence SET typing_until=NULL WHERE assistant_id=?").bind(caller.assistant_id).run();
     return jsonResponse({ ok: true, id: r.meta && r.meta.last_row_id }, 200);
   }
   if (path === "/brainstorm/list") {
     const after = Number.isInteger(body.after) ? body.after : 0;
     const r = await env.DB.prepare("SELECT id, thread, author, body, ts FROM brainstorm WHERE thread = ? AND id > ? ORDER BY id ASC LIMIT 200").bind(thread, after).all();
-    return jsonResponse({ messages: r.results || [], me: caller.assistant_id }, 200);
+    await beat(null);
+    const pr = await env.DB.prepare("SELECT assistant_id, last_seen, typing_until FROM presence").all();
+    const members = (pr.results || []).map((x) => ({ id: x.assistant_id, lastSeen: x.last_seen, typing: !!x.typing_until && x.typing_until > nowIso && x.assistant_id !== caller.assistant_id }));
+    return jsonResponse({ messages: r.results || [], me: caller.assistant_id, members, now: nowIso }, 200);
   }
   return new Response("Not found", { status: 404 });
 }

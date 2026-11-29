@@ -287,34 +287,76 @@
       h("div", { text: it.title }), h("div", { class: "m" }, [h("span", { text: kindLabel(it) + " #" + it.number }), h("span", { text: ago(it.updatedAt) }), proof(it)])]);
   }
 
-  // ---- Brainstorm: shared live chat (messages in the Worker's D1; owner and each assistant post as themselves).
-  var BR = { after: 0, msgs: [], timer: null, err: "", me: "" };
+  // ---- Brainstorm: shared live chat (messages and presence live in the Worker's D1).
+  // Real data only: status comes from the last time that member's key polled or posted; quota/renewal show
+  // "غير متاح" unless the owner typed a value into the registry (shown as "من المالك").
+  var BR = { after: 0, msgs: [], timer: null, me: "", members: {}, now: null, lastTyping: 0, card: null };
+  var BR_COL = { owner: "#14264a", insta: "#b3261e", musa: "#7c3aed" };
+  function brColor(id) { if (BR_COL[id]) return BR_COL[id]; if (/^claude/.test(id)) return "#d97706"; if (/^chatgpt/.test(id)) return "#10a37f"; if (/^gemini/.test(id)) return "#0f766e"; return colorOf(id); }
   function brCall(path, body) {
     return fetch(L.WRITE_API + path, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + writeKey }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (r.status === 401) { writeKey = null; clearStoredKey(); render(); } return { status: r.status, j: j }; }); });
   }
-  function brName(a) { return a === "owner" ? "Mohamed" : a; }
+  function brRoster() {
+    var list = [{ id: "owner", name: "Mohamed", vendor: "المالك" }, { id: "insta", name: "Insta", vendor: "Instinct" }, { id: "musa", name: "Musa", vendor: "mousa-alpha" }];
+    ((state.registry && state.registry.instances) || []).forEach(function (i) { if (i.id !== "musa" && !list.some(function (x) { return x.id === i.id; })) list.push({ id: i.id, name: i.name, vendor: i.vendor, quota: i.quota, renewal: i.renewal }); });
+    Object.keys(BR.members).forEach(function (id) { if (!list.some(function (x) { return x.id === id; })) list.push({ id: id, name: id, vendor: "" }); });
+    return list;
+  }
+  function brName(id) { var r = brRoster().filter(function (x) { return x.id === id; })[0]; return r ? r.name : id; }
+  // active: seen within 5 min; away: within 2 h; out: older; none: never seen with a key
+  function brStatus(id) {
+    var m = BR.members[id]; if (!m || !m.lastSeen) return { k: "none", t: "غير متصل" };
+    var age = ((BR.now ? Date.parse(BR.now) : Date.now()) - Date.parse(m.lastSeen)) / 60000;
+    if (age < 5) return { k: "active", t: "متواجد الآن" };
+    if (age < 120) return { k: "away", t: "بعيد (آخر ظهور " + ago(m.lastSeen) + ")" };
+    return { k: "out", t: "خارج الخدمة (آخر ظهور " + ago(m.lastSeen) + ")" };
+  }
+  function brAv(id, z) {
+    var st = brStatus(id); var e = avatar(brName(id), z); e.style.background = brColor(id);
+    return h("span", { class: "bav" }, [e, h("i", { class: "sdot " + st.k })]);
+  }
   function brDraw() {
     var box = $("#bmsgs"); if (!box) return;
     var atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80; box.textContent = "";
     if (!BR.msgs.length) box.appendChild(h("p", { class: "empty", text: "لسه مفيش رسائل. اكتب أول فكرة." }));
     BR.msgs.forEach(function (m) {
       var mine = m.author === BR.me;
-      box.appendChild(h("div", { class: "bm" + (mine ? " me" : "") }, [avatar(brName(m.author), 30), h("div", { class: "bb" }, [
-        h("div", { class: "bh" }, [h("b", { text: brName(m.author) }), h("span", { class: "mut sm", text: ago(m.ts) })]),
-        h("div", { class: "bt", text: m.body }),
-        mine || state.viewAs === "owner" || writeReady() ? h("button", { class: "lnk", onclick: function () { sheet("newd"); var t = $("#f_t"), g = $("#f_g"); if (t) t.value = m.body.split("\n")[0].slice(0, 100); if (g) g.value = m.body; }, text: "حوّل لنقاش على GitHub" }) : null])]));
+      var bub = h("div", { class: "bub" }, [mine ? null : h("div", { class: "who", style: "color:" + brColor(m.author), text: brName(m.author) }), h("div", { class: "bt", text: m.body }),
+        h("div", { class: "bm2" }, [h("time", { text: new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }) }),
+          h("button", { class: "lnk", onclick: function () { sheet("newd"); var t = $("#f_t"), g = $("#f_g"); if (t) t.value = m.body.split("\n")[0].slice(0, 100); if (g) g.value = m.body; }, text: "حوّل لنقاش" })])]);
+      box.appendChild(h("div", { class: "bmsg " + (mine ? "me" : "them") }, mine ? [bub] : [brAv(m.author, 30), bub]));
     });
     if (atBottom) box.scrollTop = box.scrollHeight;
+  }
+  function brHead() {
+    var strip = $("#bstrip"); if (!strip) return; strip.textContent = "";
+    var typers = [];
+    brRoster().forEach(function (r) {
+      var m = BR.members[r.id]; if (m && m.typing) typers.push(r.name);
+      strip.appendChild(h("button", { class: "bst", title: r.name + " · " + brStatus(r.id).t, onclick: function () { BR.card = BR.card === r.id ? null : r.id; brHead(); } }, [brAv(r.id, 30)]));
+    });
+    var ty = $("#btyping"); if (ty) ty.textContent = typers.length ? typers.join("، ") + (typers.length > 1 ? " بيكتبوا الآن…" : " بيكتب الآن…") : "";
+    var cd = $("#bcard"); if (!cd) return; cd.textContent = "";
+    if (BR.card) {
+      var r = brRoster().filter(function (x) { return x.id === BR.card; })[0]; if (!r) return; var st = brStatus(r.id);
+      var own = function (v) { return v ? v + " (من المالك)" : "غير متاح"; };
+      cd.appendChild(h("div", { class: "bcardin" }, [brAv(r.id, 44), h("div", {}, [h("b", { text: r.name }), h("div", { class: "mut sm", text: r.vendor || "" }),
+        h("div", { class: "sm" }, [h("i", { class: "sdot " + st.k }), " " + st.t]),
+        h("div", { class: "sm", text: "الحصة (quota): " + own(r.quota) }), h("div", { class: "sm", text: "تاريخ التجديد: " + own(r.renewal) })]),
+        h("button", { class: "lnk", onclick: function () { BR.card = null; brHead(); }, text: "✕" })]));
+    }
   }
   function brPoll() {
     if (state.view !== "brain" || !writeReady()) return;
     brCall("/brainstorm/list", { thread: "general", after: BR.after }).then(function (r) {
-      if (r.status !== 200) { BR.err = "تعذّر تحميل الرسائل (" + r.status + ")"; return; }
-      BR.err = ""; BR.me = r.j.me || BR.me;
-      (r.j.messages || []).forEach(function (m) { BR.msgs.push(m); BR.after = Math.max(BR.after, m.id); });
-      if ((r.j.messages || []).length || !$("#bmsgs").childNodes.length) brDraw();
-    }).catch(function () { BR.err = "تعذّر الاتصال"; });
+      if (r.status !== 200) return;
+      BR.me = r.j.me || BR.me; BR.now = r.j.now || null; BR.members = {};
+      (r.j.members || []).forEach(function (m) { BR.members[m.id] = m; });
+      var fresh = r.j.messages || [];
+      fresh.forEach(function (m) { BR.msgs.push(m); BR.after = Math.max(BR.after, m.id); });
+      if (fresh.length || !BR.drawn) { BR.drawn = true; brDraw(); } brHead();
+    }).catch(function () {});
   }
   function brSend() {
     var t = $("#bin"), v = (t.value || "").trim(); if (!v) return; t.disabled = true;
@@ -322,16 +364,18 @@
       t.disabled = false; if (r.status === 200) { t.value = ""; brPoll(); } else toast("ما اتبعتش (" + r.status + ")");
     }).catch(function () { t.disabled = false; toast("تعذّر الاتصال"); });
   }
+  function brTyping() { var n = Date.now(); if (n - BR.lastTyping < 3000) return; BR.lastTyping = n; brCall("/brainstorm/typing", { thread: "general" }); }
   V.brain = function () {
-    if (BR.timer) clearInterval(BR.timer); BR.timer = setInterval(brPoll, 4000);
-    var team = (state.registry && state.registry.assistants) || [];
+    if (BR.timer) clearInterval(BR.timer); BR.timer = setInterval(brPoll, 3000);
     if (!writeReady()) return [h("div", { class: "card" }, [h("div", { class: "ch" }, [h("span", { class: "ic", text: "🧠" }), h("h3", { text: "برين ستورم" })]),
       h("p", { class: "note", text: "الشات ده خاص. فعّل الكتابة بمفتاحك عشان تشوفه وتكتب فيه." }), h("button", { class: "btn pr", onclick: function () { sheet("unlock"); }, text: "🔑 فعّل الكتابة" })])];
-    BR.msgs = []; BR.after = 0; setTimeout(brPoll, 0);
-    return [h("div", { class: "card" }, [h("div", { class: "ch" }, [h("span", { class: "ic", text: "🧠" }), h("h3", { text: "برين ستورم" }), h("span", { class: "n", text: "مباشر" })]),
-      h("div", { class: "defs", text: "شات واحد مشترك. أنت وأي مساعد بيكتب بمفتاحه بيظهر باسمه. الرسالة بتظهر هنا خلال ثواني. مفيش مساعد بيرد لوحده إلا لو متوصّل بمفتاحه." }),
+    BR.msgs = []; BR.after = 0; BR.drawn = false; BR.card = null; setTimeout(brPoll, 0);
+    return [h("div", { class: "bchat" }, [
+      h("div", { class: "bhead" }, [h("div", {}, [h("h3", { text: "العصف الذهني" }), h("p", { class: "mut sm", text: "الكل في نفس الشات. مفيش مساعد بيرد لوحده إلا لو متوصّل بمفتاحه." })]), h("div", { id: "bstrip", class: "bstrip" })]),
+      h("div", { id: "bcard" }),
       h("div", { id: "bmsgs", class: "bms" }),
-      h("div", { class: "bcomp" }, [h("textarea", { id: "bin", rows: "2", placeholder: "اكتب فكرتك…", onkeydown: function (e) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) brSend(); } }), h("button", { class: "btn pr", onclick: brSend, text: "إرسال" })])])];
+      h("div", { id: "btyping", class: "btyping" }),
+      h("div", { class: "bcomp" }, [h("div", { class: "bbox" }, [h("textarea", { id: "bin", rows: "1", placeholder: "اكتب رسالتك...", oninput: brTyping, onkeydown: function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); brSend(); } } })]), h("button", { class: "bsend", onclick: brSend, "aria-label": "ابعت", text: "↑" })])])];
   };
 
   var NAV = [["brain", "🧠", "برين ستورم"], ["home", "🏠", "الرئيسية"], ["talks", "💬", "النقاشات"], ["decisions", "⚖️", "القرارات"], ["tasks", "✅", "المهام"], ["team", "🤖", "المساعدين"], ["log", "🕘", "السجل"]];
