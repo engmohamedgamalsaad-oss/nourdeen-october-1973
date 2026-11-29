@@ -175,10 +175,34 @@ body.inbrain header{position:sticky;top:0}
 @media (max-width:899px){body.inbrain header{padding:6px 12px}body.inbrain .hs{margin-top:4px}}
 .btitle{flex-wrap:nowrap}.btitle h3{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-:root[data-theme=dark] .bmsg.them .bub{background:#3b3320;border-color:rgba(240,200,120,.5)}
-:root[data-theme=dark] .bcardin{background:#2d2819}
-:root[data-theme=dark] .bth.on{background:#3b3320}
 :root[data-theme=dark] .sdot.out,:root[data-theme=dark] .sdot.none{background:#c9a86a}
 .bchat,.bhead,.bcomp,.brdp,.bpanel{background:#fffaf0}
 :root[data-theme=dark] .bchat,:root[data-theme=dark] .bhead,:root[data-theme=dark] .bcomp,:root[data-theme=dark] .brdp,:root[data-theme=dark] .bpanel{background:#0b1838}
 .bms,.bub{scrollbar-color:#d8bf86 transparent}
+
+/* Brainstorm palette v3: cream and light gold only (no grey, no brown) */
+.bchat,.bhead,.bcomp,.brdp,.bpanel{background:#fffaf0}
+.bmsg.them .bub,.bcardin,.bth.on{background:#fbf1d6;color:#14264a}
+.bmsg.them .bub{border:1px solid #e9d49b}
+.bcardin{border-bottom-color:#e9d49b}
+.bth.on{border-color:#e9d49b}
+.bhead,.bpanel,.bchat,.bbox{border-color:#e9d49b}
+.bm2,.btyping,.btitle .mut,.bth .mut,.bcardin .mut{color:#14264a;opacity:.7}
+.sdot.out,.sdot.none{background:#e8c96f}
+.bms,.bub,.brdt{scrollbar-color:#e8c96f #fbf1d6}
+:root[data-theme=dark] .bchat,:root[data-theme=dark] .bhead,:root[data-theme=dark] .bcomp,:root[data-theme=dark] .brdp,:root[data-theme=dark] .bpanel{background:#0b1838}
+:root[data-theme=dark] .bmsg.them .bub,:root[data-theme=dark] .bcardin,:root[data-theme=dark] .bth.on{background:#fbf1d6;color:#14264a;border-color:#f0c878}
+:root[data-theme=dark] .bmsg.me .bub{background:#f0c878;color:#14264a}
+:root[data-theme=dark] .bm2 .lnk,:root[data-theme=dark] .bcardin .lnk{color:#14264a}
+:root[data-theme=dark] .bmsg.them .bm2,:root[data-theme=dark] .bcardin .mut,:root[data-theme=dark] .bth.on .mut{color:#14264a}
+:root[data-theme=dark] .bth{color:#f5f4ee}
+:root[data-theme=dark] .bth.on b,:root[data-theme=dark] .bth.on{color:#14264a}
+:root[data-theme=dark] .bbox{border-color:#f0c878}
+:root[data-theme=dark] .sdot.out,:root[data-theme=dark] .sdot.none{background:#f0c878}
+:root[data-theme=dark] .bms,:root[data-theme=dark] .bub{scrollbar-color:#f0c878 #fbf1d6}
+.bm2,.btyping,.btitle .mut,.bth .mut,.bcardin .mut{opacity:.85}
+.bmsg.me .bm2{color:#fff}.bmsg.me .bm2 .lnk{color:#fff}
+:root[data-theme=dark] .bmsg.me .bm2,:root[data-theme=dark] .bmsg.me .bm2 .lnk{color:#14264a}
+:root[data-theme=dark] .bth .mut{color:#f0c878;opacity:1}
+:root[data-theme=dark] .bth.on .mut{color:#14264a}
+:root[data-theme=dark] .btyping,:root[data-theme=dark] .btitle .mut{color:#f0c878}
