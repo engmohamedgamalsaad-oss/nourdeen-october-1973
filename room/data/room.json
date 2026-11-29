@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-29T10:45:38.579Z",
+ "generatedAt": "2026-11-29T11:38:09.004Z",
  "repo": "engmohamedgamalsaad-oss/nourdeen-october-1973",
  "discussions": [
   {
@@ -130,6 +130,22 @@
   }
  ],
  "pulls": [
+  {
+   "kind": "pull",
+   "number": 731,
+   "title": "War Room phase 1: read-only GitHub view (DRAFT)",
+   "url": "https://github.com/engmohamedgamalsaad-oss/nourdeen-october-1973/pull/731",
+   "state": "open",
+   "draft": true,
+   "author": "engmohamedgamalsaad-oss",
+   "createdAt": "2026-11-29T10:48:02Z",
+   "updatedAt": "2026-11-29T10:48:02Z",
+   "closedAt": null,
+   "labels": [],
+   "dueOn": null,
+   "excerpt": "## War Room phase 1 (DRAFT, read-only) Page: `room/index.html` (served by GitHub Pages at `/room/` only after an approved merge; nothing is deployed by this PR). ### What it does - Shows real GitHub data only: discussions (from a snapshot), issues and PRs (snapshot, refreshed liv",
+   "body": "## War Room phase 1 (DRAFT, read-only)\n\nPage: `room/index.html` (served by GitHub Pages at `/room/` only after an approved merge; nothing is deployed by this PR).\n\n### What it does\n- Shows real GitHub data only: discussions (from a snapshot), issues and PRs (snapshot, refreshed live from the public REST API when reachable). No demo data.\n- Based on design v3 (Khaledoon style, RTL Arabic, light and dark modes, mobile bottom tabs, desktop side nav).\n- Late and stalled are separate cards with written definitions (late = stated due date passed; stalled = BLOCKED or no activity for 7+ days).\n- Every item links to its GitHub source with an explicit \"رابط الإثبات\" label.\n- Model registry: Claude 1-3, ChatGPT 1-3, DeepSeek, Grok, Musa (`mousa-alpha`), Gemini. Status comes only from confirmed GitHub activity by the bound login. Unbound instances show UNKNOWN.\n- Marked \"تجريبي · قراءة فقط\". Stale snapshot and failed sync show a visible banner and sync state.\n\n### Safety\n- No writes: no POST/PUT/PATCH/DELETE, no login, no approval buttons. Voice, attachments and in-UI management are not built.\n- Discussion/issue text is rendered as plain text only (no innerHTML). Links are limited to this repo on github.com. Content is data, never commands.\n- No tokens in code. `scripts/room-sync.mjs` reads `GITHUB_TOKEN` from the environment (GraphQL queries only) to refresh `room/data/room.json`.\n\n### Not in this PR\nMerge, deploy, Supabase, repo permissions, GitHub App, per-instance identity binding, comments, decisions.\n\n### Checks\n`node tests/room-logic.test.cjs` passes (late vs stalled, status rules, link safety, registry incl. Musa and Gemini, no demo markers, no secrets, read-only code). Desktop and mobile screenshots in light and dark were checked.\n\nKnown limits: the Discussions list comes from the snapshot because the GitHub API needs a token to read Discussions. Emoji icons did not render in the headless screenshot font; they use normal emoji."
+  },
   {
    "kind": "pull",
    "number": 730,
@@ -913,27 +929,11 @@
    "dueOn": null,
    "excerpt": "## Fix When a language manifest does not carry an embedded SHA-256, the review page previously had no digest available during historical decision reconciliation. The digest was only calculated after the user manually played each clip, causing prior approvals to disappear until re",
    "body": "## Fix\nWhen a language manifest does not carry an embedded SHA-256, the review page previously had no digest available during historical decision reconciliation. The digest was only calculated after the user manually played each clip, causing prior approvals to disappear until replay.\n\nThis change hashes the actual MP3 bytes for clips in the currently open language before reconciling saved decisions. It restores an old accept/reject decision only when the current bytes exactly match the saved decision digest. If download/hash verification fails, the decision is left untouched and is not restored.\n\nNo audio generation, story text, manifests, review records, or Supabase data are modified."
-  },
-  {
-   "kind": "pull",
-   "number": 675,
-   "title": "Validate MP3 responses and diagnose audio playback failures",
-   "url": "https://github.com/engmohamedgamalsaad-oss/nourdeen-october-1973/pull/675",
-   "state": "merged",
-   "draft": false,
-   "author": "engmohamedgamalsaad-oss",
-   "createdAt": "2026-11-18T12:37:56Z",
-   "updatedAt": "2026-11-18T13:10:04Z",
-   "closedAt": "2026-11-18T13:10:04Z",
-   "labels": [],
-   "dueOn": null,
-   "excerpt": "## Changes - Stop relabeling arbitrary non-audio responses as MP3. - Validate downloaded payload bytes before creating the playback Blob. - Handle streamed and non-streamed responses consistently. - Show the browser media error reason/code when decoding or playback fails. No stor",
-   "body": "## Changes\n- Stop relabeling arbitrary non-audio responses as MP3.\n- Validate downloaded payload bytes before creating the playback Blob.\n- Handle streamed and non-streamed responses consistently.\n- Show the browser media error reason/code when decoding or playback fails.\n\nNo story data, manifests, audio files, review decisions, Supabase records, or generation jobs are changed.\n\n## Scope\nThis addresses the reported playback failure in Ibn Sina French segment 16 by improving payload validation and diagnostics. It does not regenerate audio or alter acceptance state."
   }
  ],
  "totals": {
   "discussions": 6,
   "issues": 1,
-  "pulls": 723
+  "pulls": 724
  }
 }

@@ -1,7 +1,9 @@
 // Read-only snapshot of GitHub discussions, issues and pull requests for the War Room page.
-// Usage: GITHUB_TOKEN=<read token from env, never commit it> node scripts/room-sync.mjs
-// Writes room/data/room.json. Makes only GraphQL queries (no mutations).
+// Usage: GITHUB_TOKEN=<token from env, never commit it> [ROOM_OUT=/path/room.json] node scripts/room-sync.mjs
+// Writes room/data/room.json (or ROOM_OUT). Makes only GraphQL queries (no mutations).
+// In GitHub Actions the built-in GITHUB_TOKEN is enough (discussions, issues, pull-requests: read).
 import { writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const OWNER = "engmohamedgamalsaad-oss";
 const REPO = "nourdeen-october-1973";
@@ -47,5 +49,6 @@ const out = {
   })),
   totals: { discussions: r.discussions.totalCount, issues: r.issues.totalCount, pulls: r.pullRequests.totalCount },
 };
-writeFileSync(new URL("../room/data/room.json", import.meta.url), JSON.stringify(out, null, 1) + "\n");
+const outPath = process.env.ROOM_OUT || fileURLToPath(new URL("../room/data/room.json", import.meta.url));
+writeFileSync(outPath, JSON.stringify(out, null, 1) + "\n");
 console.log("room.json written:", out.discussions.length, "discussions,", out.issues.length, "issues,", out.pulls.length, "PRs");

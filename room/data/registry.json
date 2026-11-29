@@ -1,5 +1,5 @@
 {
-  "note": "Model registry. 'github' is the GitHub login confirmed for that instance, or null when none is bound yet. Status on the page comes only from confirmed GitHub activity by that login, never from this file.",
+  "note": "Model registry. 'github' is the bound GitHub login (for a GitHub App: <slug>[bot]), or null when none is bound yet. Activity status comes only from confirmed GitHub activity by that login. Optional fields set by a person via PR: 'state' (NEEDS_LOGIN or FAILED), 'stateSince' (ISO date), 'stateNote' (short text). When unset, nothing is shown.",
   "instances": [
     { "id": "claude-1", "name": "Claude 1", "vendor": "Anthropic", "github": null },
     { "id": "claude-2", "name": "Claude 2", "vendor": "Anthropic", "github": null },

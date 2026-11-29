@@ -4,7 +4,7 @@
   "use strict";
   var L = window.RoomLogic;
   var API = "https://api.github.com/repos/engmohamedgamalsaad-oss/nourdeen-october-1973";
-  var state = { data: null, registry: null, view: "home", sync: { s: "syncing", t: null, src: "" }, live: false, err: null };
+  var state = { src: "", data: null, registry: null, view: "home", sync: { s: "syncing", t: null, src: "" }, live: false, err: null };
 
   function h(tag, attrs, kids) {
     var e = document.createElement(tag);
@@ -17,7 +17,7 @@
   }
   var $ = function (s) { return document.querySelector(s); };
 
-  var ST = { OPEN: "OPEN", NEEDS: "NEEDS YOU", DOING: "DOING", BLOCKED: "BLOCKED", DONE: "DONE", PR: "PR", UNKNOWN: "غير معروف", ACTIVE: "نشاط مؤكد", IDLE: "خامل", LATE: "LATE", STALLED: "STALLED" };
+  var ST = { NEEDS_LOGIN: "NEEDS LOGIN", FAILED: "FAILED", OPEN: "OPEN", NEEDS: "NEEDS YOU", DOING: "DOING", BLOCKED: "BLOCKED", DONE: "DONE", PR: "PR", UNKNOWN: "غير معروف", ACTIVE: "نشاط مؤكد", IDLE: "خامل", LATE: "LATE", STALLED: "STALLED" };
   var badge = function (s) { return h("span", { class: "badge " + s, text: ST[s] || s }); };
   var COL = ["#d97757", "#6d4fe0", "#0e9473", "#2d9bb5", "#b45f9a", "#7f8f12", "#3d5bef", "#a16207"];
   function colorOf(name) { var n = 0; for (var i = 0; i < name.length; i++) n = (n * 31 + name.charCodeAt(i)) >>> 0; return COL[n % COL.length]; }
@@ -67,6 +67,7 @@
       var prs = open.filter(function (i) { return i.kind === "pull"; });
       var reg = state.registry.instances.map(function (i) { return { i: i, s: L.instanceStatus(i, state.data, now) }; });
       var unk = reg.filter(function (r) { return r.s.state === "UNKNOWN"; });
+      var help = reg.filter(function (r) { return L.HELP_STATES.indexOf(r.s.state) >= 0; });
       var dueTxt = function (i) { var d = L.dueOf(i); return d ? h("span", { text: "الموعد: " + new Date(d).toISOString().slice(0, 10) }) : null; };
       var idle = function (i) { return h("span", { text: "آخر نشاط " + ago(i.updatedAt) }); };
       var recent = L.sortRecent(items()).slice(0, 6);
@@ -75,6 +76,10 @@
         card("⏰", "متأخرة", late, function (i) { return row(i, [dueTxt(i)]); }, "ليها موعد مكتوب (Milestone أو سطر «الموعد: YYYY-MM-DD») وعدّى من غير إنجاز.", "tasks"),
         card("⛔", "متعطّلة", stalled, function (i) { return row(i, [idle(i)]); }, "مفتوحة وعليها BLOCKED، أو من غير أي نشاط على GitHub " + L.STALL_DAYS + " أيام أو أكتر. مش نفس «المتأخرة».", "tasks"),
         card("🔍", "PRs مفتوحة للمراجعة", prs, function (i) { return row(i); }, null, "tasks"),
+        card("🔑", "مساعدين محتاجين تدخّل", help.map(function (r) { return r.i; }), function (i) {
+          var r = help.filter(function (x) { return x.i === i; })[0];
+          return h("div", { class: "row" }, [avatar(i.name), h("div", { class: "t" }, [h("div", { text: i.name }), h("div", { class: "m" }, [badge(r.s.state), h("span", { text: r.s.note || "" }), r.s.last ? h("span", { text: ago(new Date(r.s.last).toISOString()) }) : null])])]);
+        }, "الحالة مكتوبة في سجل المساعدين (room/data/registry.json) بقرار شخص، مش متخمّنة.", "team"),
         card("🤖", "مساعدين مفيش نشاط مؤكد ليهم", unk.map(function (r) { return r.i; }), function (i) {
           var r = unk.filter(function (x) { return x.i === i; })[0];
           return h("div", { class: "row" }, [avatar(i.name), h("div", { class: "t" }, [h("div", { text: i.name }), h("div", { class: "m" }, [badge("UNKNOWN"), h("span", { text: r.s.why === "no_github_binding" ? "مفيش حساب GitHub مربوط" : "مفيش نشاط مؤكد على GitHub" })])])]);
@@ -109,7 +114,8 @@
         var s = L.instanceStatus(i, state.data, now);
         var kv = h("div", { class: "kv", style: "margin-top:8px" }, [
           h("div", {}, [h("span", { text: "حساب GitHub" }), h("b", { dir: "ltr", text: i.github ? "@" + i.github : "غير مربوط" })]),
-          h("div", {}, [h("span", { text: "آخر نشاط مؤكد" }), h("b", { text: s.last ? ago(new Date(s.last).toISOString()) : "مفيش" })])]);
+          s.note ? h("div", {}, [h("span", { text: "ملاحظة" }), h("b", { text: s.note })]) : null,
+          h("div", {}, [h("span", { text: s.why === "registry" ? "مسجّلة من" : "آخر نشاط مؤكد" }), h("b", { text: s.last ? ago(new Date(s.last).toISOString()) : "مفيش" })])]);
         g.appendChild(h("div", { class: "card", style: "border-top:4px solid " + colorOf(i.name) }, [
           h("div", { class: "reg" }, [avatar(i.name, 52), h("div", {}, [h("h3", { text: i.name }), h("div", { class: "mut sm", text: i.vendor })]), h("span", { style: "margin-inline-start:auto" }, [badge(s.state)])]), kv]));
       });
@@ -129,7 +135,7 @@
   }
 
   var NAV = [["home", "🏠", "الرئيسية"], ["talks", "💬", "النقاشات"], ["tasks", "✅", "المهام"], ["team", "🤖", "المساعدين"], ["log", "🕘", "السجل"]];
-  function go(v) { state.view = v; render(); window.scrollTo(0, 0); }
+  function go(v) { state.view = v; try { history.replaceState(null, "", "#" + v); } catch (e) {} render(); window.scrollTo(0, 0); }
   function nav() {
     var side = $("#side"); side.textContent = "";
     side.appendChild(h("div", { class: "brand" }, [h("span", { class: "logo", style: "display:grid", text: "خ" }), h("div", {}, [h("b", { text: "غرفة التعاون" }), h("div", { class: "mut sm", text: "خالدون عبر التاريخ" })])]));
@@ -149,9 +155,10 @@
   function render() {
     var v = $("#view"); v.textContent = "";
     if (state.data && state.registry) {
-      var age = Date.now() - Date.parse(state.data.generatedAt);
-      if (!state.live && age > 6 * 3600000) v.appendChild(h("div", { class: "banner bad", text: "البيانات دي لقطة قديمة (" + ago(state.data.generatedAt) + ") والتحديث المباشر مش شغال. افتح رابط الإثبات للتأكد." }));
-      else if (!state.live) v.appendChild(h("div", { class: "banner", text: "المعروض لقطة من " + ago(state.data.generatedAt) + ". المهام والـ PRs بتتحدّث مباشرة لما GitHub يرد، والنقاشات من اللقطة." }));
+      var age = L.dataAge(state.data.generatedAt, Date.now());
+      var when = new Date(state.data.generatedAt).toLocaleString("ar-EG", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+      if (age.stale) v.appendChild(h("div", { class: "banner bad", text: "البيانات قديمة: آخر مزامنة للنقاشات " + when + " (" + ago(state.data.generatedAt) + ")، والمفروض كل 30 دقيقة. المصدر: " + state.src + (state.live ? ". المهام والـ PRs محدّثة مباشرة." : ".") + " افتح رابط الإثبات للتأكد." }));
+      else v.appendChild(h("div", { class: "banner", text: "آخر مزامنة للبيانات: " + when + " (" + ago(state.data.generatedAt) + ") · المصدر: " + state.src + (state.live ? " · المهام والـ PRs محدّثة مباشرة." : "") }));
       V[state.view]().forEach(function (e) { v.appendChild(e); });
     } else if (state.err) v.appendChild(h("div", { class: "banner bad", text: "تعذّر تحميل البيانات: " + state.err }));
     else v.appendChild(h("div", { class: "banner", text: "جاري التحميل…" }));
@@ -167,19 +174,29 @@
   }
   function getJson(u) { return fetch(u, { headers: { Accept: "application/vnd.github+json" } }).then(function (r) { if (!r.ok) throw new Error("GitHub " + r.status); return r.json(); }); }
 
+  var DATA_URL = "https://raw.githubusercontent.com/engmohamedgamalsaad-oss/nourdeen-october-1973/room-data/room.json";
+  function fetchData() {
+    // Primary: the room-data branch written by the sync workflow. Fallback: the snapshot shipped with the page.
+    return fetch(DATA_URL, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("room-data " + r.status); return r.json(); })
+      .then(function (d) { return { d: d, src: "فرع room-data" }; })
+      .catch(function () {
+        return fetch("data/room.json", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("room.json " + r.status); return r.json(); })
+          .then(function (d) { return { d: d, src: "لقطة داخل الصفحة (فرع room-data مش متاح)" }; });
+      });
+  }
   function load() {
     state.sync = { s: "syncing", t: state.sync.t, src: state.sync.src }; syncUI();
-    var base = fetch("data/room.json", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("room.json " + r.status); return r.json(); });
     var reg = fetch("data/registry.json", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("registry.json " + r.status); return r.json(); });
-    return Promise.all([base, reg]).then(function (a) {
-      state.data = a[0]; state.registry = a[1]; state.err = null;
-      state.sync = { s: "ok", t: Date.parse(a[0].generatedAt), src: "لقطة" }; state.live = false; render();
+    return Promise.all([fetchData(), reg]).then(function (a) {
+      state.data = a[0].d; state.registry = a[1]; state.src = a[0].src; state.err = null; state.live = false;
+      var stale = L.dataAge(state.data.generatedAt, Date.now()).stale;
+      state.sync = { s: stale ? "fail" : "ok", t: Date.parse(state.data.generatedAt), src: a[0].src.split(" (")[0], err: stale ? "بيانات قديمة" : "" }; render();
       return Promise.all([getJson(API + "/issues?state=open&per_page=50"), getJson(API + "/pulls?state=all&sort=updated&direction=desc&per_page=50")]).then(function (b) {
         var issues = b[0].filter(function (x) { return !x.pull_request; }).map(function (x) { return fromRest(x, "issue"); });
         var pulls = b[1].map(function (x) { return fromRest(x, "pull"); });
         state.data = Object.assign({}, state.data, { issues: issues, pulls: pulls });
-        state.live = true; state.sync = { s: "ok", t: Date.now(), src: "GitHub مباشر" }; render();
-      }).catch(function () { render(); /* snapshot stays; banner explains */ });
+        state.live = true; render();
+      }).catch(function () { render(); });
     }).catch(function (e) { state.err = e.message; state.sync = { s: "fail", t: state.sync.t, src: "", err: e.message }; render(); });
   }
 
@@ -190,6 +207,7 @@
     document.documentElement.dataset.theme = dk ? "dark" : "light"; $("#tg").textContent = dk ? "☀️" : "🌙";
     $("#tg").addEventListener("click", theme); $("#rf").addEventListener("click", load);
     $("#newd").setAttribute("href", L.REPO_URL + "/discussions/new/choose");
+    var hv = (location.hash || "").slice(1); if (V[hv]) state.view = hv;
     render(); load();
     setInterval(load, 120000);
   })();

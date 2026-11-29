@@ -72,11 +72,27 @@
     });
     return best;
   }
+  var HELP_STATES = ["NEEDS_LOGIN", "FAILED"];
+  // A state written in the registry (NEEDS_LOGIN or FAILED) wins and is shown as recorded, with its note and date.
+  // Nothing is inferred: without a registry state and a bound login, the status is UNKNOWN.
   function instanceStatus(inst, data, now) {
+    if (inst.state && HELP_STATES.indexOf(inst.state) >= 0) {
+      var since = inst.stateSince ? Date.parse(inst.stateSince) : NaN;
+      return { state: inst.state, last: isNaN(since) ? null : since, why: "registry", note: inst.stateNote || "" };
+    }
     if (!inst.github) return { state: "UNKNOWN", last: null, why: "no_github_binding" };
     var t = lastSeen(inst.github, data);
     if (t === null) return { state: "UNKNOWN", last: null, why: "no_confirmed_activity" };
     return { state: now - t <= ACTIVE_HOURS * 3600000 ? "ACTIVE" : "IDLE", last: t, why: "github_activity" };
+  }
+
+  // Data age: fresh within 3 sync cycles (30 min each); stale after that.
+  var FRESH_MIN = 90;
+  function dataAge(generatedAt, now) {
+    var t = Date.parse(generatedAt);
+    if (isNaN(t)) return { minutes: null, stale: true };
+    var m = Math.max(0, Math.round((now - t) / 60000));
+    return { minutes: m, stale: m > FRESH_MIN };
   }
 
   function sortRecent(items) {
@@ -86,7 +102,7 @@
   root.RoomLogic = {
     REPO_URL: REPO_URL, STALL_DAYS: STALL_DAYS, ACTIVE_HOURS: ACTIVE_HOURS,
     safeUrl: safeUrl, dueOf: dueOf, isOpen: isOpen, statusOf: statusOf, isLate: isLate, isStalled: isStalled,
-    needsOwner: needsOwner, allItems: allItems, lastSeen: lastSeen, instanceStatus: instanceStatus, sortRecent: sortRecent,
+    needsOwner: needsOwner, dataAge: dataAge, FRESH_MIN: FRESH_MIN, HELP_STATES: HELP_STATES, allItems: allItems, lastSeen: lastSeen, instanceStatus: instanceStatus, sortRecent: sortRecent,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = root.RoomLogic;
 })(typeof window !== "undefined" ? window : globalThis);

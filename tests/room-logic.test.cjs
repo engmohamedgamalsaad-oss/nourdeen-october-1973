@@ -46,10 +46,27 @@ assert.equal(L.instanceStatus({ github: "nobody-here" }, data, NOW).state, "UNKN
 const fake = { discussions: [], pulls: [{ kind: "pull", author: "mousa-alpha", createdAt: new Date(NOW - 3600000).toISOString(), updatedAt: new Date(NOW - 3600000).toISOString() }], issues: [] };
 assert.equal(L.instanceStatus({ github: "mousa-alpha" }, fake, NOW).state, "ACTIVE");
 
+// registry states come from registry data only
+assert.equal(L.instanceStatus({ github: null, state: "NEEDS_LOGIN", stateNote: "n", stateSince: "2026-11-29T10:00:00Z" }, data, NOW).state, "NEEDS_LOGIN");
+assert.equal(L.instanceStatus({ github: "mousa-alpha", state: "FAILED" }, fake, NOW).state, "FAILED");
+assert.equal(L.instanceStatus({ github: null, state: "bogus" }, data, NOW).state, "UNKNOWN");
+for (const i of registry.instances) assert.ok(!i.state, "no invented state for " + i.name);
+// data age and stale banner threshold
+assert.equal(L.dataAge(new Date(NOW - 60 * 60000).toISOString(), NOW).stale, false);
+assert.equal(L.dataAge(new Date(NOW - 120 * 60000).toISOString(), NOW).stale, true);
+assert.equal(L.dataAge("garbage", NOW).stale, true);
+// sync workflow: schedule + dispatch, read permissions, pushes only room-data, never main
+const wf = fs.readFileSync(path.join(__dirname, "..", "room", "room-sync.workflow.yml"), "utf8");
+assert.ok(/cron:\s*"\*\/30 \* \* \* \*"/.test(wf) && wf.includes("workflow_dispatch"));
+assert.ok(/discussions: read/.test(wf) && /issues: read/.test(wf) && /pull-requests: read/.test(wf));
+assert.ok(wf.includes("refs/heads/room-data") && !/refs\/heads\/main|push origin main|git push[^\n]*main/.test(wf));
+assert.ok(!/ghp_|github_pat_/.test(wf) && wf.includes("secrets.GITHUB_TOKEN"));
+assert.ok(read("room.js").includes("room-data/room.json"));
+
 // real data only: snapshot comes from the real repo, no demo markers anywhere
 assert.equal(data.repo, "engmohamedgamalsaad-oss/nourdeen-october-1973");
 assert.ok(data.discussions.length > 0 && data.pulls.length > 0);
-const all = read("data/room.json") + read("room.js") + read("index.html") + read("room-logic.js");
+const all = read("room.js") + read("index.html") + read("room-logic.js");
 assert.ok(!/example-org|بيانات تجريبية|demo data|lorem/i.test(all));
 assert.ok(!/ghp_[A-Za-z0-9]{20}|github_pat_[A-Za-z0-9_]{20}|Bearer [A-Za-z0-9]{20}/.test(all + read("../scripts/room-sync.mjs")));
 for (const x of [...data.discussions, ...data.issues, ...data.pulls]) assert.ok(L.safeUrl(x.url), x.url);

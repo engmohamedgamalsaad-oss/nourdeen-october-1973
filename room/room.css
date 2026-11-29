@@ -103,3 +103,7 @@ aside{display:none}
 .reg{display:flex;gap:12px;align-items:center}
 .defs{font-size:12px;color:var(--mut);margin:2px 0 8px}
 aside .nb{background:none;width:100%}
+.hs{flex-wrap:wrap}
+#acct{flex:1 1 220px}
+#sy{flex:1 1 220px;max-width:100%}
+@media(min-width:900px){#sy{flex:none}}
