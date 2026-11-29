@@ -213,7 +213,7 @@
     }).catch(function () { writeKey = prev; toast("تعذّر الاتصال بالخادم"); });
   }
   function lockWrite() { writeKey = null; closeSheet(); toast(storedKey() ? "اتقفلت الكتابة في التبويب ده. المفتاح لسه محفوظ على الجهاز" : "اتقفلت الكتابة"); render(); }
-  function forgetKey() { writeKey = null; clearStoredKey(); closeSheet(); toast("اتنسى المفتاح من الجهاز ده"); render(); }
+  function changeKey() { writeKey = null; clearStoredKey(); closeSheet(); render(); sheet("unlock"); }
   function sendReply(it) {
     var t = ($("#rb").value || "").trim(); if (!t) { toast("اكتب الرد الأول"); return; }
     if (writeReady() && it.kind === "discussion") {
@@ -245,17 +245,17 @@
           h("div", { class: "btns" }, [h("button", { class: "btn pr", onclick: submitNew, text: "افتح على GitHub" }), h("button", { class: "btn", onclick: closeSheet, text: "إلغاء" })])]);
     } else if (k === "acct") {
       var viewing = state.viewAs;
-      var opts = [{ id: null, n: "زائر", g: null }, { id: "owner", n: "المالك", g: L.OWNER }].concat(state.registry ? state.registry.instances.filter(function (i) { return i.github; }).map(function (i) { return { id: i.id, n: i.name, g: i.github }; }) : []);
-      K = [h("h3", { text: "🔐 الجلسة والحساب" }), h("div", { class: "sum" }, [h("div", {}, [h("span", { text: "هوية الكتابة" }), h("b", { text: writeReady() ? "المالك (عبر الخادم)" : "حسابك على GitHub" })]), h("div", {}, [h("span", { text: "حساب المالك المعتمد" }), h("b", { dir: "ltr", text: "@" + L.OWNER })])]),
+      var opts = [{ id: null, n: "Guest", g: null }, { id: "owner", n: "Admin", g: L.OWNER }].concat(state.registry ? state.registry.instances.filter(function (i) { return i.github; }).map(function (i) { return { id: i.id, n: i.name, g: i.github }; }) : []);
+      K = [h("h3", { text: "🔐 الجلسة والحساب" }), h("div", { class: "sum" }, [h("div", {}, [h("span", { text: "هوية الكتابة" }), h("b", { text: writeReady() ? "Admin" : "Guest" })]), h("div", {}, [h("span", { text: "حساب المالك المعتمد" }), h("b", { dir: "ltr", text: "@" + L.OWNER })])]),
         h("div", { class: "warn", text: "التبديل هنا بيغيّر العرض بس (بيفلتر المهام والنقاشات على اللي كتبها الحساب ده). مش بيغيّر مين بيكتب. من غير تفعيل الكتابة، الكتابة بتتم على GitHub بحسابك. ومع تفعيلها بمفتاح المالك، النقاشات والردود بتتنشر باسم المالك. والموافقات من المالك بس." }),
-        h("div", { class: "sum" }, [h("div", {}, [h("span", { text: "كتابة مباشرة من الصفحة" }), h("b", { text: writeReady() ? (storedKey() ? "مفعّلة (محفوظة على الجهاز ده)" : "مفعّلة (الجلسة دي بس)") : "مقفولة" })])]), h("div", { class: "btns" }, [storedKey() ? h("button", { class: "btn", onclick: forgetKey, text: "انسَ المفتاح" }) : "", writeReady() ? h("button", { class: "btn", onclick: lockWrite, text: "اقفل الكتابة" }) : h("button", { class: "btn pr", onclick: function () { sheet("unlock"); }, text: "🔑 فعّل الكتابة" })]), h("label", { text: "عرض كـ" })].concat(opts.map(function (o) { return h("button", { class: "btn" + (viewing === o.id ? " pr" : ""), style: "display:block;width:100%;margin:4px 0;text-align:start", onclick: function () { state.viewAs = o.id; closeSheet(); toast(o.id ? "عرض كـ " + o.n : "عرض كزائر"); render(); } }, [o.n + (o.g ? "  @" + o.g : "")]); }),
+        h("div", { class: "sum" }, [h("div", {}, [h("span", { text: "كتابة مباشرة من الصفحة" }), h("b", { text: writeReady() ? (storedKey() ? "مفعّلة (محفوظة على الجهاز ده)" : "مفعّلة (الجلسة دي بس)") : "مقفولة" })])]), h("div", { class: "btns" }, [writeReady() ? h("button", { class: "btn", onclick: changeKey, text: "تغيير المفتاح" }) : "", writeReady() ? h("button", { class: "btn", onclick: lockWrite, text: "اقفل الكتابة" }) : h("button", { class: "btn pr", onclick: function () { sheet("unlock"); }, text: "🔑 فعّل الكتابة" })]), h("label", { text: "عرض كـ" })].concat(opts.map(function (o) { return h("button", { class: "btn" + (viewing === o.id ? " pr" : ""), style: "display:block;width:100%;margin:4px 0;text-align:start", onclick: function () { state.viewAs = o.id; closeSheet(); toast(o.id ? "عرض كـ " + o.n : "عرض كزائر"); render(); } }, [o.n + (o.g ? "  @" + o.g : "")]); }),
         [h("div", { class: "note", text: "المساعدين اللي ليهم حساب GitHub مربوط في السجل بس هم اللي بيظهروا." })]);
     } else if (k === "unlock") {
       K = [h("h3", { text: "🔑 تفعيل الكتابة من الصفحة" }),
         h("div", { class: "warn", text: "الصفحة مفيهاش أي مفتاح. المفتاح ده بتاع المالك. افتراضياً بيتحفظ في ذاكرة التبويب بس: مش بيتسجّل ولا بيتحط في الرابط، وبيختفي لما تقفل الصفحة أو تعمل تحديث. أي حد معاه المفتاح يقدر يكتب باسم المالك، فمتحطوش في مكان مش بتاعك." }),
         h("label", { text: "مفتاح الكتابة (owner caller key)" }), h("input", { id: "wk", type: "password", autocomplete: "off", spellcheck: "false", dir: "ltr" }),
         h("label", { class: "chk" }, [h("input", { id: "wkrem", type: "checkbox" }), document.createTextNode(" افتكرني على الجهاز ده")]),
-        h("div", { class: "warn", text: "لو فعّلتها، المفتاح بيتحفظ في المتصفح ده (localStorage) لحد ما تدوس \"انسَ المفتاح\". أي حد بيستخدم الجهاز ده أو المتصفح ده يقدر يكتب باسم المالك. استخدمها على جهازك الشخصي بس. المفتاح بيتمسح لوحده لو الخادم رفضه." }),
+        h("div", { class: "warn", text: "لو فعّلتها، المفتاح بيتحفظ في المتصفح ده (localStorage) لحد ما تدوس \"تغيير المفتاح\". أي حد بيستخدم الجهاز ده أو المتصفح ده يقدر يكتب باسم المالك. استخدمها على جهازك الشخصي بس. المفتاح بيتمسح لوحده لو الخادم رفضه." }),
         h("div", { class: "btns" }, [h("button", { class: "btn pr", onclick: unlockWrite, text: "فعّل للجلسة دي" }), h("button", { class: "btn", onclick: closeSheet, text: "إلغاء" })])];
     } else if (k === "dec") {
       K = [h("h3", { text: "تأكيد القرار" }), h("div", { class: "sum" }, [h("div", {}, [h("span", { text: "القرار" }), h("b", { text: a.t })]), h("div", {}, [h("span", { text: "البند" }), h("b", { text: a.it.title })])]),
@@ -304,7 +304,7 @@
   }
   function acctUI() {
     var a = $("#acct"), g = viewLogin(); a.textContent = "";
-    a.appendChild(h("span", { class: "dt ok" })); a.appendChild(h("span", {}, [h("b", { text: g ? "عرض كـ @" + g : (writeReady() ? (storedKey() ? "الكتابة مفعّلة · محفوظة على الجهاز" : "الكتابة مفعّلة · الجلسة دي بس") : "زائر · الكتابة على GitHub") }), h("small", { text: "اضغط للتبديل أو التفاصيل" })]));
+    a.appendChild(h("span", { class: "dt ok" })); a.appendChild(h("span", {}, [h("b", { text: g ? "عرض كـ @" + g : (writeReady() ? "Admin" : "Guest") }), h("small", { text: "اضغط للتبديل أو التفاصيل" })]));
   }
   function syncUI() {
     var s = state.sync, t = { ok: "متصل", syncing: "جاري المزامنة…", fail: "فشلت المزامنة" }[s.s];
@@ -348,7 +348,7 @@
     state.sync = { s: "syncing", t: state.sync.t, src: state.sync.src }; syncUI();
     var reg = fetch("data/registry.json", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("registry.json " + r.status); return r.json(); });
     return Promise.all([fetchData(), reg]).then(function (a) {
-      state.data = a[0].d; state.registry = a[1]; state.src = a[0].src; state.err = null; state.live = false;
+      state.data = a[0].d; state.registry = a[1]; if (state.registry && state.registry.instances) state.registry = Object.assign({}, state.registry, { instances: state.registry.instances.filter(function (i) { return i.id !== "musa" && i.github !== "mousa-alpha"; }) }); state.src = a[0].src; state.err = null; state.live = false;
       var stale = L.dataAge(state.data.generatedAt, Date.now()).stale;
       state.sync = { s: stale ? "fail" : "ok", t: Date.parse(state.data.generatedAt), src: a[0].src.split(" (")[0], err: stale ? "بيانات قديمة" : "" }; render();
       return Promise.all([getJson(API + "/issues?state=open&per_page=50"), getJson(API + "/pulls?state=all&sort=updated&direction=desc&per_page=50")]).then(function (b) {

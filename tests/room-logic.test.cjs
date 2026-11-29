@@ -107,7 +107,7 @@ assert.equal((js.match(/localStorage\.setItem\(KEY_STORE/g) || []).length, 1);
 assert.ok(js.includes('id: "wkrem", type: "checkbox"') && !/id: "wkrem"[^}]*checked/.test(js));
 assert.ok(/if \(remember\) storeKey\(v\); else clearStoredKey\(\)/.test(js));
 assert.ok(/status === 401\) \{ writeKey = null; clearStoredKey\(\)/.test(js));
-assert.ok(js.includes("انسَ المفتاح") && js.includes("function forgetKey"));
+assert.ok(js.includes("تغيير المفتاح") && js.includes("function changeKey") && !js.includes("انسَ المفتاح"));
 assert.ok(L.WRITE_API === "https://war-room-write.engmohamedgamalsaad4.workers.dev");
 const dp = L.discussionPayload({ title: "عنوان", goal: "هدف", decision: true, category: "مجلس القرارات" });
 assert.ok(dp.payload && dp.payload.title.startsWith("[DECISION] ") && /^DIC_/.test(dp.payload.categoryId));
