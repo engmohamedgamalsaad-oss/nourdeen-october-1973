@@ -346,6 +346,7 @@
     var typers = [];
     brRoster().forEach(function (r) {
       var m = BR.members[r.id]; if (m && m.typing) typers.push(r.name);
+      if (!m && r.id !== "owner" && r.id !== "insta" && r.id !== "musa") return;
       strip.appendChild(h("button", { class: "bst", title: r.name + " · " + brStatus(r.id).t, onclick: function () { BR.card = BR.card === r.id ? null : r.id; brHead(); } }, [brAv(r.id, 30)]));
     });
     var ty = $("#btyping"); if (ty) ty.textContent = typers.length ? typers.join("، ") + (typers.length > 1 ? " بيكتبوا الآن…" : " بيكتب الآن…") : "";
@@ -434,7 +435,7 @@
     b.appendChild(h("i", { class: "dt " + s.s })); b.appendChild(h("span", {}, [h("b", { text: t }), h("small", { text: s.t ? "آخر نجاح " + new Date(s.t).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }) + (s.src ? " · " + s.src : "") : (s.err || "") })]));
   }
   function render() {
-    var v = $("#view"); v.textContent = "";
+    var v = $("#view"); v.textContent = ""; document.body.classList.toggle("inbrain", state.view === "brain");
     if (state.data && state.registry) {
       var age = L.dataAge(state.data.generatedAt, Date.now());
       var when = new Date(state.data.generatedAt).toLocaleString("ar-EG", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });

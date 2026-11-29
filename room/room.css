@@ -168,3 +168,9 @@ aside .nb{background:none;width:100%}
 .bmenu{background:none;border:0;color:inherit;font-size:20px;cursor:pointer}
 @media (min-width:900px){.bwrap{grid-template-columns:260px 1fr}.bpanel{display:flex;position:sticky;top:110px}.bmenu,.bph .lnk{display:none}}
 @media (max-width:899px){.bpanel{display:flex;position:fixed;top:0;bottom:0;inset-inline-start:0;width:82%;max-width:320px;z-index:90;border-radius:0 16px 16px 0;max-height:none;transform:translateX(100%);transition:transform .25s;box-shadow:0 0 30px rgba(0,0,0,.4)}.bpanel.open{transform:none}}
+
+/* Brainstorm view: only what is useful; header stays pinned */
+body.inbrain #sy,body.inbrain #rf,body.inbrain #newd,body.inbrain .exp,body.inbrain .ttl small,body.inbrain .btitle p{display:none!important}
+body.inbrain header{position:sticky;top:0}
+@media (max-width:899px){body.inbrain header{padding:6px 12px}body.inbrain .hs{margin-top:4px}}
+.btitle{flex-wrap:nowrap}.btitle h3{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
