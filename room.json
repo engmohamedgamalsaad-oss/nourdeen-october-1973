@@ -1,7 +1,45 @@
 {
- "generatedAt": "2026-11-29T22:59:37.424Z",
+ "generatedAt": "2026-11-30T04:06:30.365Z",
  "repo": "engmohamedgamalsaad-oss/nourdeen-october-1973",
  "discussions": [
+  {
+   "kind": "discussion",
+   "number": 750,
+   "title": "[TEST] اختبار ربط Musa بهوية App خاصة (بيانات تجريبية، تُحذف)",
+   "url": "https://github.com/engmohamedgamalsaad-oss/nourdeen-october-1973/discussions/750",
+   "category": "General",
+   "author": "khaledoon-musa",
+   "createdAt": "2026-11-29T23:28:32Z",
+   "updatedAt": "2026-11-29T23:28:40Z",
+   "closed": false,
+   "commentCount": 1,
+   "commenters": [
+    {
+     "login": "github-actions",
+     "at": "2026-11-29T23:28:40Z"
+    }
+   ],
+   "excerpt": "اختبار فني لربط هوية Musa عبر الـ Worker. بيانات تجريبية وتُحذف."
+  },
+  {
+   "kind": "discussion",
+   "number": 747,
+   "title": "[TEST] اختبار ربط insta-2 (بيانات تجريبية، تُحذف)",
+   "url": "https://github.com/engmohamedgamalsaad-oss/nourdeen-october-1973/discussions/747",
+   "category": "General",
+   "author": "khaledoon-insta",
+   "createdAt": "2026-11-29T23:09:40Z",
+   "updatedAt": "2026-11-29T23:09:47Z",
+   "closed": false,
+   "commentCount": 1,
+   "commenters": [
+    {
+     "login": "github-actions",
+     "at": "2026-11-29T23:09:47Z"
+    }
+   ],
+   "excerpt": "اختبار فني لربط المفتاح عبر الـ Worker. بيانات تجريبية وتُحذف."
+  },
   {
    "kind": "discussion",
    "number": 744,
@@ -245,6 +283,54 @@
   }
  ],
  "pulls": [
+  {
+   "kind": "pull",
+   "number": 751,
+   "title": "room: compact discussion list with modal, simpler decisions page",
+   "url": "https://github.com/engmohamedgamalsaad-oss/nourdeen-october-1973/pull/751",
+   "state": "merged",
+   "draft": false,
+   "author": "engmohamedgamalsaad-oss",
+   "createdAt": "2026-11-30T00:02:40Z",
+   "updatedAt": "2026-11-30T00:08:08Z",
+   "closedAt": "2026-11-30T00:08:08Z",
+   "labels": [],
+   "dueOn": null,
+   "excerpt": "room/room.js and room/room.css only. (1) Decisions page: removed the technical paragraph; empty state now reads \"مفيش قرارات مستنياك دلوقتي\". (2) Discussions: compact title-only list; clicking a title opens a floating modal (title, text, comments, reply box) that does not push co",
+   "body": "room/room.js and room/room.css only. (1) Decisions page: removed the technical paragraph; empty state now reads \"مفيش قرارات مستنياك دلوقتي\". (2) Discussions: compact title-only list; clicking a title opens a floating modal (title, text, comments, reply box) that does not push content and closes with X or an outside click. Owner approved via Telegram 37472661. Draft; needs his separate go to merge."
+  },
+  {
+   "kind": "pull",
+   "number": 749,
+   "title": "room: page name Brain storm, remove header subtitle",
+   "url": "https://github.com/engmohamedgamalsaad-oss/nourdeen-october-1973/pull/749",
+   "state": "merged",
+   "draft": false,
+   "author": "engmohamedgamalsaad-oss",
+   "createdAt": "2026-11-29T23:20:08Z",
+   "updatedAt": "2026-11-29T23:22:14Z",
+   "closedAt": "2026-11-29T23:22:14Z",
+   "labels": [],
+   "dueOn": null,
+   "excerpt": "room/index.html and room/room.js only. The page title and header name become \"Brain storm\", and the subtitle under it is removed (header, desktop sidebar brand and browser tab title). The owner asked on his private Telegram (message 37341474). Not merged; needs his separate go.",
+   "body": "room/index.html and room/room.js only. The page title and header name become \"Brain storm\", and the subtitle under it is removed (header, desktop sidebar brand and browser tab title). The owner asked on his private Telegram (message 37341474). Not merged; needs his separate go."
+  },
+  {
+   "kind": "pull",
+   "number": 748,
+   "title": "room: show insta-2 as انستا with its own pale colour",
+   "url": "https://github.com/engmohamedgamalsaad-oss/nourdeen-october-1973/pull/748",
+   "state": "merged",
+   "draft": false,
+   "author": "engmohamedgamalsaad-oss",
+   "createdAt": "2026-11-29T23:14:56Z",
+   "updatedAt": "2026-11-29T23:15:27Z",
+   "closedAt": "2026-11-29T23:15:27Z",
+   "labels": [],
+   "dueOn": null,
+   "excerpt": "Changes room/room.js only (+2/-1). Adds the second Insta (id insta-2) to the Brainstorm roster with the display name \"انستا\" and its own pale lemon palette (no grey, no brown), light and dark. The owner asked for this on his private Telegram (message 37324028). Not merged; needs ",
+   "body": "Changes room/room.js only (+2/-1). Adds the second Insta (id insta-2) to the Brainstorm roster with the display name \"انستا\" and its own pale lemon palette (no grey, no brown), light and dark. The owner asked for this on his private Telegram (message 37324028). Not merged; needs his separate go."
+  },
   {
    "kind": "pull",
    "number": 746,
@@ -996,59 +1082,11 @@
    "dueOn": null,
    "excerpt": "## Summary - Align the publisher guard test with the current authoritative submission query (`id,status,story_meta`). - Keep the ordering assertions that require the record read before saved-package validation and PR creation. ## Scope - Test-only change; no production function, ",
    "body": "## Summary\n- Align the publisher guard test with the current authoritative submission query (`id,status,story_meta`).\n- Keep the ordering assertions that require the record read before saved-package validation and PR creation.\n\n## Scope\n- Test-only change; no production function, database, RLS, storage, secrets, or published content changes.\n- Does not modify `main`; merge only after CI confirms the focused contract suite."
-  },
-  {
-   "kind": "pull",
-   "number": 684,
-   "title": "Fix single-language translation updates for published stories",
-   "url": "https://github.com/engmohamedgamalsaad-oss/nourdeen-october-1973/pull/684",
-   "state": "merged",
-   "draft": false,
-   "author": "engmohamedgamalsaad-oss",
-   "createdAt": "2026-11-21T09:56:18Z",
-   "updatedAt": "2026-11-21T10:20:16Z",
-   "closedAt": "2026-11-21T10:20:16Z",
-   "labels": [],
-   "dueOn": null,
-   "excerpt": "## Summary - Rebase the published single-language translation fix onto the current `main`. - Allow a published story record to request a translation-only review only when its published status, story ID, and saved path match. - Require exactly one selected translation language per",
-   "body": "## Summary\n- Rebase the published single-language translation fix onto the current `main`.\n- Allow a published story record to request a translation-only review only when its published status, story ID, and saved path match.\n- Require exactly one selected translation language per request.\n- Preserve the published locale object and update only approved narrator/Karma block text; keep localized index metadata unchanged.\n- Keep the current Arabic/English-only audio gate and the existing pull-request-only publishing model.\n\n## Safety\n- No direct writes to `main`.\n- No database schema, RLS, Storage, or secret changes.\n- No audio generation or Fish Audio usage.\n- French/Italian/German remain text-translation languages; this change does not enable their audio generation.\n\n## Review\nThis PR is based directly on current `main` (zero commits behind at creation). It includes focused regression assertions. Please review CI before merge."
-  },
-  {
-   "kind": "pull",
-   "number": 670,
-   "title": "Keep valid audio clips when one speaker record is mismatched",
-   "url": "https://github.com/engmohamedgamalsaad-oss/nourdeen-october-1973/pull/670",
-   "state": "closed",
-   "draft": false,
-   "author": "engmohamedgamalsaad-oss",
-   "createdAt": "2026-11-18T08:01:16Z",
-   "updatedAt": "2026-11-21T09:47:57Z",
-   "closedAt": "2026-11-21T09:47:57Z",
-   "labels": [],
-   "dueOn": null,
-   "excerpt": "Superseded by merged PR #683, which carries the valid-clip preservation fix and its regression coverage. No separate merge is needed.",
-   "body": "Superseded by merged PR #683, which carries the valid-clip preservation fix and its regression coverage. No separate merge is needed."
-  },
-  {
-   "kind": "pull",
-   "number": 683,
-   "title": "Fix Arabic-English audio flow and connect October pages",
-   "url": "https://github.com/engmohamedgamalsaad-oss/nourdeen-october-1973/pull/683",
-   "state": "merged",
-   "draft": false,
-   "author": "engmohamedgamalsaad-oss",
-   "createdAt": "2026-11-21T07:31:28Z",
-   "updatedAt": "2026-11-21T09:46:02Z",
-   "closedAt": "2026-11-21T09:46:02Z",
-   "labels": [],
-   "dueOn": null,
-   "excerpt": "## What this changes - Makes Arabic and English the only active audio languages; FR/IT/DE translations remain intact and extensible, but audio generation, review, and visitor playback are deferred. - Makes the audio review/publication gate require both Arabic and English. - Remov",
-   "body": "## What this changes\n- Makes Arabic and English the only active audio languages; FR/IT/DE translations remain intact and extensible, but audio generation, review, and visitor playback are deferred.\n- Makes the audio review/publication gate require both Arabic and English.\n- Removes the bulk audio-generation control and rejects the legacy bulk endpoint.\n- Enforces one segment at a time in story order, including a server-side check that prevents concurrent jobs across languages.\n- Includes the wrong-speaker manifest fix from #670: a single excluded clip no longer invalidates all otherwise-valid clips in that language.\n- Connects the four October legacy pages to their story packages and the shared public audio player without changing their story text or layout; the player now mounts even without the unified reader's #blocks element.\n- Bumps reader/player cache versions across the 13 unified story pages, the preview page, and its dynamically loaded review scripts.\n- Synchronizes the admin prompt with the current project instructions and updates the audio-phase documentation.\n\n## Current data limitation\nThe public audio bucket currently contains only the Ibn Sina Arabic manifest and its 17 clips. There is no English manifest and no October public audio manifest. The new player wiring does not generate or publish missing audio; those stories remain silent until their audio is generated, reviewed, and published.\n\n## Safety\n- No audio was generated; no audio credits were consumed.\n- No database schema/RLS/storage changes were made.\n- No Supabase Edge Function was deployed. The Edge Function source changes in this PR are not active in production until separately deployed with approval.\n- No merge or production publish was performed.\n- Atomic merging of concurrent JSONB review decisions remains a separate database migration task and is not included.\n\n## Validation\n- Code commit tested: 0f8eb96bcc4c7d813d885971aaa463e4c8f090bf.\n- All 7 CI workflows passed, including the real-b"
   }
  ],
  "totals": {
-  "discussions": 11,
+  "discussions": 13,
   "issues": 2,
-  "pulls": 731
+  "pulls": 734
  }
 }
