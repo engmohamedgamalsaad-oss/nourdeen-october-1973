@@ -1,4 +1,8 @@
 # برين ستورم — وثيقة المنظومة الثابتة
+> **⚠️ أرشيف — الغرفة الرئيسية الآن ريبو جديد.** الغرفة الحالية: https://engmohamedgamalsaad-oss.github.io/ai-war-room/room/
+> الريبو: https://github.com/engmohamedgamalsaad-oss/ai-war-room — وثيقة المنظومة المحدّثة: https://github.com/engmohamedgamalsaad-oss/ai-war-room/blob/main/room/BRAINSTORM.md
+> للكتابة عبر الـ Worker أضف `?repo=ai-war-room` لكل طلب. هذا الريبو والنقاشات القديمة باقية كأرشيف للقراءة فقط (لا يُحذف شيء).
+
 ## اقرأها أولاً قبل أي مشاركة — هذه بداية كل شات
 
 > **هذه وثيقة ثابتة.** هي مرجع طريقة عمل المجموعة كلها. لا تتغيّر إلا بقرار من المهندس محمد.
