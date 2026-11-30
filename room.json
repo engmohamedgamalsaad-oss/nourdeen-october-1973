@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-30T04:06:30.365Z",
+ "generatedAt": "2026-11-30T15:58:09.710Z",
  "repo": "engmohamedgamalsaad-oss/nourdeen-october-1973",
  "discussions": [
   {
@@ -283,6 +283,22 @@
   }
  ],
  "pulls": [
+  {
+   "kind": "pull",
+   "number": 752,
+   "title": "BRAINSTORM.md: point to the new room (ai-war-room); this repo is the archive",
+   "url": "https://github.com/engmohamedgamalsaad-oss/nourdeen-october-1973/pull/752",
+   "state": "merged",
+   "draft": false,
+   "author": "engmohamedgamalsaad-oss",
+   "createdAt": "2026-11-30T05:25:20Z",
+   "updatedAt": "2026-11-30T05:25:29Z",
+   "closedAt": "2026-11-30T05:25:29Z",
+   "labels": [],
+   "dueOn": null,
+   "excerpt": "Doc only (room/BRAINSTORM.md): adds an archive banner pointing to the new room and the ?repo=ai-war-room usage. Owner go: Telegram 38096405 (relayed by Main). Nothing deleted.",
+   "body": "Doc only (room/BRAINSTORM.md): adds an archive banner pointing to the new room and the ?repo=ai-war-room usage. Owner go: Telegram 38096405 (relayed by Main). Nothing deleted."
+  },
   {
    "kind": "pull",
    "number": 751,
@@ -1066,27 +1082,11 @@
    "dueOn": null,
    "excerpt": "## الإصلاح - جعل عداد «سجلات الأدمن» يحسب سجلات الإدارة الظاهرة فعلًا في القائمة. - الإبقاء على استبعاد السجلات المرتبطة بصفحات منشورة من عدادات قوائم الحالات فقط. - لا توجد تغييرات على Supabase أو بيانات الحكايات أو النشر. ## التحقق - تمت مراجعة المقطع المعدّل على الفرع. - مقارن",
    "body": "## الإصلاح\n- جعل عداد «سجلات الأدمن» يحسب سجلات الإدارة الظاهرة فعلًا في القائمة.\n- الإبقاء على استبعاد السجلات المرتبطة بصفحات منشورة من عدادات قوائم الحالات فقط.\n- لا توجد تغييرات على Supabase أو بيانات الحكايات أو النشر.\n\n## التحقق\n- تمت مراجعة المقطع المعدّل على الفرع.\n- مقارنة GitHub تؤكد أن التغيير ملف واحد فقط (`khaledoon/admin.html`) والفرع مبني مباشرة على `main` الحالي.\n- لم يتم تشغيل اختبار متصفح أو نشر التغيير."
-  },
-  {
-   "kind": "pull",
-   "number": 685,
-   "title": "Fix publisher guard test for current record read",
-   "url": "https://github.com/engmohamedgamalsaad-oss/nourdeen-october-1973/pull/685",
-   "state": "open",
-   "draft": false,
-   "author": "engmohamedgamalsaad-oss",
-   "createdAt": "2026-11-21T11:33:05Z",
-   "updatedAt": "2026-11-21T11:33:05Z",
-   "closedAt": null,
-   "labels": [],
-   "dueOn": null,
-   "excerpt": "## Summary - Align the publisher guard test with the current authoritative submission query (`id,status,story_meta`). - Keep the ordering assertions that require the record read before saved-package validation and PR creation. ## Scope - Test-only change; no production function, ",
-   "body": "## Summary\n- Align the publisher guard test with the current authoritative submission query (`id,status,story_meta`).\n- Keep the ordering assertions that require the record read before saved-package validation and PR creation.\n\n## Scope\n- Test-only change; no production function, database, RLS, storage, secrets, or published content changes.\n- Does not modify `main`; merge only after CI confirms the focused contract suite."
   }
  ],
  "totals": {
   "discussions": 13,
   "issues": 2,
-  "pulls": 734
+  "pulls": 735
  }
 }
