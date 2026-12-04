@@ -185,8 +185,8 @@ function $(i){return document.getElementById(i)}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
 var sayTimer=null;
 function say(k,t){var m=$('msg');m.className='fmsg '+k;m.textContent=t;m.hidden=false;clearTimeout(sayTimer);if(k==='ok')sayTimer=setTimeout(function(){m.hidden=true},4000)}
-function save(s){session=s;try{sessionStorage.setItem(SK,JSON.stringify(s));localStorage.setItem(SK,JSON.stringify(s))}catch(e){}}
-function load(){try{var s=JSON.parse(localStorage.getItem(SK)||sessionStorage.getItem(SK)||'null');if(s&&s.access_token)session=s}catch(e){}}
+function save(s){session=s;try{sessionStorage.setItem(SK,JSON.stringify(s));localStorage.removeItem(SK)}catch(e){}}
+function load(){try{var s=JSON.parse(sessionStorage.getItem(SK)||'null');if(s&&s.access_token)session=s;try{localStorage.removeItem(SK)}catch(e2){}}catch(e){}}
 function clear(){session=null;vStories=[];vHidden={};vLoaded=false;try{sessionStorage.removeItem(SK);localStorage.removeItem(SK)}catch(e){}}
 function showLogin(){$('loginBox').hidden=false;$('app').hidden=true;$('logoutBtn').hidden=true}
 function showApp(){$('loginBox').hidden=true;$('app').hidden=false;$('logoutBtn').hidden=false}
