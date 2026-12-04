@@ -206,13 +206,13 @@ function unlockDecisions(){['approveStoryBtn','approveStoryTopBtn','rejectStoryB
 function say(t){put('reviewMeta',t)}
 
 async function adminToken(){
- var s=null;try{s=JSON.parse(localStorage.getItem('kh_adm_session')||sessionStorage.getItem('kh_adm_session')||'null')}catch(e){}
+ var s=null;try{s=JSON.parse(sessionStorage.getItem('kh_adm_session')||'null')}catch(e){}
  if(!s||!s.access_token)throw new Error('سجّل الدخول إلى لوحة الإدارة على هذا الجهاز، ثم افتح المعاينة من داخلها.');
  if(s.expires_at&&s.expires_at-Date.now()/1000<60&&s.refresh_token){
   var rr=await fetch(SUPA+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});
   if(!rr.ok)throw new Error('انتهت جلسة المسؤول. سجّل الدخول مرة أخرى.');
   var rd=await rr.json();s={access_token:rd.access_token,refresh_token:rd.refresh_token,expires_at:Math.floor(Date.now()/1000)+rd.expires_in};
-  try{localStorage.setItem('kh_adm_session',JSON.stringify(s));sessionStorage.setItem('kh_adm_session',JSON.stringify(s))}catch(e){}
+  try{sessionStorage.setItem('kh_adm_session',JSON.stringify(s));localStorage.removeItem('kh_adm_session')}catch(e){}
  }
  return s.access_token;
 }
