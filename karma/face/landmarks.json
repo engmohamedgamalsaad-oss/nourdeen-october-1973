@@ -1,0 +1,126 @@
+{
+ "purpose": "Single landmark reference for the Karma head likeness work. Every later round is measured against this file, not against the previous render.",
+ "sources": {
+  "front": {
+   "file": "reference_front",
+   "pixels": [
+    1236,
+    1272
+   ],
+   "method": "programmatic: skin mask for the face box, dark-blob labelling for the eye/lash blobs, strict red mask plus darkest row for the lips and the lip seam, centre column for chin and hairline",
+   "reliable": [
+    "ipd",
+    "eye_w",
+    "eye_h",
+    "inner_gap",
+    "mouth_w",
+    "mouth seam and lip rows",
+    "chin_y",
+    "face widths at eye, cheek and jaw level"
+   ],
+   "estimated": [
+    "hairline_y is the top of the forehead skin under the hair, not the skull crown",
+    "nose width and brow height were not detected and are taken from the zoomed grid reading, marked below"
+   ]
+  },
+  "profile": {
+   "file": "reference_profile_sheet",
+   "panel": "left panel, x 0..0.26 of image width, 1536x1024",
+   "method": "eyeballed against a 1 percent grid overlay of the panel; the skull back is hidden by hair so cranium depth cannot be read directly",
+   "reliable": [
+    "brow, eye, nose tip, nose base, mouth and chin rows relative to each other",
+    "ear extent"
+   ],
+   "estimated": [
+    "all absolute values to about +/- 1 percent of image height"
+   ]
+  }
+ },
+ "her_front_px": {
+  "ipd": 99.9,
+  "eye_w": 36.5,
+  "eye_h": 16.0,
+  "inner_gap": 71,
+  "eye_line_y": 237.8,
+  "brow_y_estimated": 223,
+  "nose_width_estimated": 56,
+  "mouth_w": 68,
+  "mouth_top_y": 289,
+  "mouth_seam_y": 321,
+  "mouth_bottom_y": 345,
+  "chin_y": 407,
+  "hairline_y": 119,
+  "face_w_eye_level": 198,
+  "face_w_cheek": 205,
+  "face_w_jaw": 199,
+  "face_centre_x": 612,
+  "chin_to_hairline": 288
+ },
+ "her_front_ratios": {
+  "ipd_over_face_w": 0.4874,
+  "ipd_over_chin_to_hairline": 0.3469,
+  "eye_w_over_face_w": 0.178,
+  "eye_w_over_ipd": 0.3653,
+  "eye_h_over_eye_w": 0.4384,
+  "inner_gap_over_ipd": 0.7106,
+  "mouth_w_over_face_w": 0.3317,
+  "mouth_w_over_ipd": 0.6806,
+  "nose_w_over_face_w": 0.2732,
+  "face_w_over_chin_to_hairline": 0.7118,
+  "jaw_over_cheek": 0.9707,
+  "eye_line_above_chin_over_hh": 0.5874,
+  "brow_above_eye_over_hh": 0.0514,
+  "mouth_seam_above_chin_over_hh": 0.2986,
+  "upper_lip_over_hh": 0.1111,
+  "lower_lip_over_hh": 0.0833,
+  "chin_below_lower_lip_over_hh": 0.2153
+ },
+ "her_profile_px_sheet": {
+  "note": "sheet pixel rows in the 1024-tall image; panel x range 0..~400",
+  "crown_under_hair_y": 123,
+  "brow_y": 161,
+  "eye_y": 174,
+  "nose_tip_y": 189,
+  "nose_tip_x": 207,
+  "nose_base_y": 201,
+  "mouth_line_y": 214,
+  "chin_front_y": 230,
+  "chin_bottom_y": 238,
+  "ear_x": [
+   133,
+   156
+  ],
+  "ear_y": [
+   156,
+   195
+  ],
+  "ear_centre_y": 176,
+  "chin_to_brow": 77,
+  "ear_centre_below_eye": 2
+ },
+ "model_baseline_2026_12_05": {
+  "file": "karma/face/build_head_v13.py (parametric) and the CC0 Rain base head used from v14 on",
+  "head_height_m": 0.192,
+  "face_width_eye_level_m": 0.1497,
+  "ipd_m": 0.069,
+  "eye_radius_m": 0.0235,
+  "mouth_width_m": 0.0655,
+  "ratios": {
+   "ipd_over_face_w": 0.4608,
+   "ipd_over_head_height": 0.3594,
+   "eye_diameter_over_face_w": 0.3139,
+   "eye_diameter_over_ipd": 0.6812,
+   "mouth_over_face_w": 0.4375,
+   "face_w_over_head_height": 0.7798
+  }
+ },
+ "targets_for_deformation": {
+  "ipd": "hers 0.487 x face width = 0.0729 m; model 0.0690 m, so each eye comes out 2.0 mm",
+  "face_width": "hers 0.712 x head height = 0.1367 m; model 0.1497 m, so the face narrows 13 mm total",
+  "mouth_width": "hers 0.332 x face width = 0.0497 m; model 0.0655 m, so the mouth narrows 16 mm",
+  "eye_line": "hers 0.587 x chin-to-hairline above the chin; the model eye line sits at 0.0916 of 0.192 = 0.477, so the eyes rise about 18 mm in proportion",
+  "mouth_seam": "hers 0.299 above the chin; model mouth seam at 0.038/0.192 = 0.198, so the mouth rises about 17 mm in proportion",
+  "chin_block": "hers 0.215 of chin-to-hairline below the lower lip",
+  "brow": "hers 0.051 above the eye line"
+ }
+}
