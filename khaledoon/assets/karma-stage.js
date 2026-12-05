@@ -70,7 +70,7 @@ export async function startKarmaStage(opts = {}) {
     c.pos.set(vw + c.halfW * 2, vh); // starts off-screen on the right
 
     // choose the card to visit: the most visible one nearest the viewport centre
-    const elig = (r) => !r.obstacleOnly && sideFor(r) && (r.top + r.height / 2) >= charH + 10 && (r.top + r.height / 2) <= vh - 10;
+    const elig = (r) => !r.obstacleOnly && sideFor(r) && (r.top + r.height / 2) >= charH + 10 && r.top <= vh - 10; // top on screen is enough (phone scroll 0: first card's centre is below the fold); her feet clamp to vh - SAFE
     const pick = (avoidId) => {
       let R = getCardRects().filter((r) => r.id !== avoidId && elig(r)); if (!R.length) R = getCardRects().filter(elig); /* single-card page: revisit the same card */ if (!R.length) return null;
       R.sort((a, b) => Math.abs(a.top + a.height / 2 - vh / 2) - Math.abs(b.top + b.height / 2 - vh / 2)); return R[0]; };
