@@ -1,0 +1,184 @@
+{
+ "iteration": "iter3",
+ "units": "pixels in the ortho front frame (1000px, cx=0.03, cy=1.55, half_height=0.30 model units). ref block: pixels of ref_karma-avatar-84476d0a.jpg (825x673). measure.py divides by IPD.",
+ "ref": {
+  "source": "ref_karma-avatar-84476d0a.jpg (825x673), source px, annotated by eye on 2.6x grid crop (x0=220,y0=90). Error ~ +-2px",
+  "pupilL": [
+   325.8,
+   285.4
+  ],
+  "pupilR": [
+   422.7,
+   270.8
+  ],
+  "eyeL_outer": [
+   302.7,
+   288
+  ],
+  "eyeL_inner": [
+   348.8,
+   292
+  ],
+  "eyeR_inner": [
+   400,
+   278
+  ],
+  "eyeR_outer": [
+   450,
+   267.7
+  ],
+  "eye_height_px": 13,
+  "nose_width_px": 63.5,
+  "nose_tip": [
+   386,
+   340
+  ],
+  "mouthL": [
+   350.8,
+   378.5
+  ],
+  "mouthR": [
+   430.8,
+   367.7
+  ],
+  "lip_top": [
+   393,
+   362
+  ],
+  "lip_bottom": [
+   389,
+   400.8
+  ],
+  "chin": [
+   400.8,
+   444.6
+  ],
+  "cheekL": [
+   277.7,
+   300
+  ],
+  "cheekR": [
+   500,
+   300
+  ],
+  "jawL": [
+   302.7,
+   371
+  ],
+  "jawR": [
+   502.7,
+   371
+  ],
+  "hairline": [
+   385,
+   170
+  ],
+  "ear_top_px_y": 259,
+  "ear_bottom_px_y": 332,
+  "notes": "hairline is covered by bangs (estimate, low confidence, weight 0.5). Left ear hidden by hair: only right ear measured. nose tip projection and chin projection NOT measurable from a frontal photo."
+ },
+ "model": {
+  "source": "tex2_front_nohair.png (iter2: avatar projected onto prim1 patch + face region of prim0). Same frame. Annotated by eye on 1.3x grid crop (x0=200,y0=250). Ears unchanged (geometry).",
+  "pupilL": [
+   388,
+   586
+  ],
+  "pupilR": [
+   623,
+   562
+  ],
+  "eyeL_outer": [
+   338,
+   588
+  ],
+  "eyeL_inner": [
+   450,
+   596
+  ],
+  "eyeR_inner": [
+   577,
+   577
+  ],
+  "eyeR_outer": [
+   692,
+   554
+  ],
+  "eye_height_px": 32,
+  "nose_width_px": 146,
+  "nose_tip": [
+   527,
+   742
+  ],
+  "mouthL": [
+   446,
+   815
+  ],
+  "mouthR": [
+   640,
+   781
+  ],
+  "lip_top": [
+   546,
+   792
+  ],
+  "lip_bottom": [
+   538,
+   865
+  ],
+  "chin": [
+   554,
+   965
+  ],
+  "cheekL": [
+   296,
+   626
+  ],
+  "cheekR": [
+   808,
+   626
+  ],
+  "jawL": [
+   314.0,
+   815
+  ],
+  "jawR": [
+   787.0,
+   781
+  ],
+  "hairline": [
+   480,
+   335
+  ],
+  "ear_top_px_y": 595,
+  "ear_bottom_px_y": 720,
+  "notes": "ears = geometry of prims 4/5 (y range 1.418-1.493 -> px y), they sit outside the face edge. Face is a texture projection (karma_face_b7proj) painted from the generated grok image; mouth/nose/eyes are texture, not geometry."
+ },
+ "methods": {
+  "pupilL": "measured (by eye, unchanged from iter2; pixel diff <=1.0 vs iter2)",
+  "pupilR": "measured (by eye, unchanged; diff 0.3)",
+  "eyeL_outer": "measured (by eye, unchanged)",
+  "eyeL_inner": "measured (by eye, unchanged)",
+  "eyeR_inner": "measured (by eye, unchanged)",
+  "eyeR_outer": "measured (by eye, unchanged; diff 3.8 = removed speckles)",
+  "eye_height_px": "measured (by eye, unchanged)",
+  "nose_width_px": "measured (by eye, unchanged)",
+  "nose_tip": "measured (by eye, unchanged)",
+  "mouthL": "measured (by eye, unchanged)",
+  "mouthR": "measured (by eye, unchanged)",
+  "lip_top": "measured (by eye, unchanged)",
+  "lip_bottom": "measured (by eye, unchanged)",
+  "chin": "measured (by eye, unchanged; diff 1.1)",
+  "cheekL": "estimated (iter2 by-eye value carried over, NOT re-annotated; pixel rule fails, scans through ear)",
+  "cheekR": "estimated (iter2 by-eye value carried over, NOT re-annotated)",
+  "jawL": "derived (gon.py pixel rule, iter3 render)",
+  "jawR": "derived (gon.py pixel rule, iter3 render)",
+  "hairline": "estimated (iter2 value carried over; pixel diff 0.6)",
+  "ear_top_px_y": "measured (geometry, ears unchanged)",
+  "ear_bottom_px_y": "measured (geometry, ears unchanged)"
+ },
+ "notes": {
+  "jaw_ref": "ref jawL/jawR remain hand-annotated; ref right jaw is hidden by hair. gon.py on ref gives left 298 (hand 302.7).",
+  "round0": "B33b original jaw by gon.py: 313 / 753 (no landmarks file for round 0, no score)",
+  "round1": "not available (GLB lost)"
+ }
+}
