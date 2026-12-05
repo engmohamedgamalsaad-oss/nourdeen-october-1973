@@ -11,6 +11,18 @@ function createMesh() {
       Other: 2,
     },
     morphTargetInfluences: [0, 0, 0.35],
+    geometry: {
+      attributes: {
+        position: { count: 128 },
+      },
+      morphAttributes: {
+        position: [
+          { count: 128 },
+          { count: 128 },
+          { count: 128 },
+        ],
+      },
+    },
   };
 }
 
@@ -204,8 +216,12 @@ test('handles negative and non-finite delta safely', () => {
   controls.update(-1);
   assert.equal(mesh.morphTargetInfluences[0], 0);
 
-  controls.update(Infinity);
+  controls.update(NaN);
   assert.equal(mesh.morphTargetInfluences[0], 0);
+
+  // An infinite delta is one full capped step, not a freeze.
+  controls.update(Infinity);
+  assert.ok(mesh.morphTargetInfluences[0] > 0);
 });
 
 test('neutral returns configured expressions to zero', () => {
@@ -420,4 +436,144 @@ test('rejects morph indices outside an empty influence array', () => {
     () => createKarmaExpressionControls(mesh, { blinkName: 'Blink' }),
     /Invalid index/
   );
+});
+
+test('treats an infinite delta as one capped step', () => {
+  const infinite = createMesh();
+  const a = createKarmaExpressionControls(infinite, {
+    blinkName: 'Blink',
+    smoothing: 10,
+  });
+  a.setBlink(1);
+  a.update(Infinity);
+
+  const capped = createMesh();
+  const b = createKarmaExpressionControls(capped, {
+    blinkName: 'Blink',
+    smoothing: 10,
+  });
+  b.setBlink(1);
+  b.update(0.1);
+
+  assert.equal(
+    infinite.morphTargetInfluences[0],
+    capped.morphTargetInfluences[0]
+  );
+});
+
+test('reads the influence array from the mesh on every update', () => {
+  const mesh = createMesh();
+  const controls = createKarmaExpressionControls(mesh, {
+    blinkName: 'Blink',
+    smoothing: 100,
+  });
+
+  const stale = mesh.morphTargetInfluences;
+  const fresh = [0, 0, 0.35];
+  mesh.morphTargetInfluences = fresh;
+
+  controls.setBlink(1);
+  controls.update(0.1);
+
+  assert.ok(fresh[0] > 0.99);
+  assert.equal(stale[0], 0);
+});
+
+test('rejects morph attributes that do not match the influences', () => {
+  const extraTarget = {
+    morphTargetDictionary: { Blink: 0 },
+    morphTargetInfluences: [0],
+    geometry: {
+      attributes: { position: { count: 100 } },
+      morphAttributes: { position: [{ count: 100 }, { count: 100 }] },
+    },
+  };
+  assert.throws(
+    () => createKarmaExpressionControls(extraTarget, { blinkName: 'Blink' }),
+    /targets/
+  );
+
+  const shortTarget = {
+    morphTargetDictionary: { Blink: 0 },
+    morphTargetInfluences: [0],
+    geometry: {
+      attributes: { position: { count: 100 } },
+      morphAttributes: { position: [{ count: 7 }] },
+    },
+  };
+  assert.throws(
+    () => createKarmaExpressionControls(shortTarget, { blinkName: 'Blink' }),
+    /expected 100/
+  );
+
+  const matching = {
+    morphTargetDictionary: { Blink: 0 },
+    morphTargetInfluences: [0],
+    geometry: {
+      attributes: { position: { count: 100 } },
+      morphAttributes: { position: [{ count: 100 }] },
+    },
+  };
+  const controls = createKarmaExpressionControls(matching, {
+    blinkName: 'Blink',
+  });
+  assert.equal(controls.capabilities.blink, true);
+});
+
+test('clamps an out-of-range initial influence through update(0)', () => {
+  const mesh = {
+    morphTargetDictionary: { Blink: 0 },
+    morphTargetInfluences: [5],
+  };
+
+  const controls = createKarmaExpressionControls(mesh, {
+    blinkName: 'Blink',
+  });
+
+  controls.update(0);
+
+  assert.equal(mesh.morphTargetInfluences[0], 1);
+});
+
+test('keeps a full target when NaN or Infinity arrives at 1', () => {
+  const mesh = createMesh();
+
+  const controls = createKarmaExpressionControls(mesh, {
+    blinkName: 'Blink',
+    smoothing: 100,
+  });
+
+  controls.setBlink(1);
+  controls.update(0.1);
+  assert.ok(mesh.morphTargetInfluences[0] > 0.99);
+
+  controls.setBlink(NaN);
+  controls.update(0.1);
+  assert.ok(mesh.morphTargetInfluences[0] > 0.99);
+
+  controls.setBlink(Infinity);
+  controls.update(0.1);
+  assert.ok(mesh.morphTargetInfluences[0] > 0.99);
+});
+
+test('uses a default smoothing of 18', () => {
+  const byDefault = createMesh();
+  const a = createKarmaExpressionControls(byDefault, { blinkName: 'Blink' });
+  a.setBlink(1);
+  a.update(0.1);
+
+  const explicit = createMesh();
+  const b = createKarmaExpressionControls(explicit, {
+    blinkName: 'Blink',
+    smoothing: 18,
+  });
+  b.setBlink(1);
+  b.update(0.1);
+
+  assert.equal(
+    byDefault.morphTargetInfluences[0],
+    explicit.morphTargetInfluences[0]
+  );
+  assert.ok(byDefault.morphTargetInfluences[0] > 0.8);
+  assert.ok(byDefault.morphTargetInfluences[0] < 0.85);
 });

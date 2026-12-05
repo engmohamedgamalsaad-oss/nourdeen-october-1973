@@ -1,5 +1,8 @@
 // Three.js morph-target adapter.
 // Only modifies explicitly configured blink and smile morph targets.
+// One controller drives one mesh (one glTF primitive). A glTF mesh split into
+// several primitives becomes several Mesh objects; create one controller per
+// Mesh, since each has its own morphTargetDictionary and influences array.
 
 const MAX_DELTA_SECONDS = 0.1;
 
@@ -30,6 +33,33 @@ export function createKarmaExpressionControls(mesh, {
 
   if (!Number.isInteger(values.length)) {
     throw new TypeError('Invalid morphTargetInfluences length');
+  }
+
+  // When the geometry is present, the morph attributes must line up with the
+  // influence array: one target per influence, and every target as long as the
+  // base position attribute.
+  const geometry = mesh.geometry;
+  if (geometry && geometry.morphAttributes &&
+      Array.isArray(geometry.morphAttributes.position)) {
+    const targets = geometry.morphAttributes.position;
+    if (targets.length !== values.length) {
+      throw new Error(
+        'morphAttributes.position has ' + targets.length +
+        ' targets but morphTargetInfluences has ' + values.length
+      );
+    }
+    const base = geometry.attributes && geometry.attributes.position;
+    if (base && typeof base.count === 'number') {
+      for (let i = 0; i < targets.length; i += 1) {
+        if (!targets[i] || targets[i].count !== base.count) {
+          throw new Error(
+            'morph target ' + i + ' has ' +
+            (targets[i] ? targets[i].count : 'no') + ' vertices, expected ' +
+            base.count
+          );
+        }
+      }
+    }
   }
 
   const resolve = (name, label) => {
@@ -106,10 +136,21 @@ export function createKarmaExpressionControls(mesh, {
     },
 
     update(deltaSeconds) {
+      // Read the influence array every frame: three.js may replace it.
+      const influences = mesh.morphTargetInfluences;
+      if (!influences) return;
+
+      // Delta rule: numbers and numeric strings are used, NaN and other
+      // non-numbers mean no time passed, and an infinite delta means one
+      // full capped step.
       const seconds = Number(deltaSeconds);
-      const dt = Number.isFinite(seconds)
-        ? Math.min(MAX_DELTA_SECONDS, Math.max(0, seconds))
-        : 0;
+      const dt = Number.isNaN(seconds)
+        ? 0
+        : (seconds === Infinity
+          ? MAX_DELTA_SECONDS
+          : (Number.isFinite(seconds)
+            ? Math.min(MAX_DELTA_SECONDS, Math.max(0, seconds))
+            : 0));
 
       // smoothing 0 means instant; a zero-length frame still changes nothing.
       const alpha = dt === 0
@@ -124,11 +165,11 @@ export function createKarmaExpressionControls(mesh, {
 
       // Do not modify any morph other than the explicitly configured ones.
       if (blink !== null) {
-        values[blink] = current.blink;
+        influences[blink] = current.blink;
       }
 
       if (smile !== null) {
-        values[smile] = current.smile;
+        influences[smile] = current.smile;
       }
     },
   };

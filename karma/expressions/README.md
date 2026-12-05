@@ -79,10 +79,22 @@ Value rules:
 - `smoothing: 0` means instant, and a zero-length frame still changes
   nothing.
 - `deltaSeconds` accepts a number or a numeric string and is capped at
-  0.1 seconds per call.
+  0.1 seconds per call. A negative delta means no time passed, `NaN` and
+  other non-numbers also mean no time passed, and an infinite delta counts
+  as one full capped step of 0.1 seconds.
+- The influence array is read from the mesh on every `update`, so replacing
+  `mesh.morphTargetInfluences` does not leave the controller writing to a
+  stale array.
+- When `mesh.geometry` is present, the morph attributes must line up: one
+  entry in `morphAttributes.position` per influence, and every target as
+  long as the base `position` attribute. A mismatch throws.
 - The controller starts from the mesh's current influence values, so a
   non-zero preset is not pulled to zero by the first `update`. Stored
   influences that are not finite read as 0.
+
+One controller drives one mesh. A glTF mesh with more than one primitive is
+split into several `Mesh` objects, each with its own morph dictionary and
+influences array, so create one controller per `Mesh`.
 
 Invalid morph names and indices produce explicit errors.
 Blink and smile cannot share the same morph index.
@@ -109,18 +121,25 @@ The isolated tests cover:
 8. Input clamping.
 9. Infinity saturation and ignored `NaN`/non-numbers.
 10. Smooth interpolation.
-11. Zero and invalid delta values.
-12. Neutral transition.
-13. Isolation of unrelated morph targets.
-14. Unsupported expression errors.
-15. Typed influence arrays.
-16. Invalid initial influence values.
-17. `smoothing: 0` as instant.
-18. Numeric strings as `deltaSeconds`.
-19. The 0.1 second delta cap.
-20. A non-zero initial influence kept until commanded.
-21. Blink and smile updated independently in one frame.
-22. An empty influence array rejected through the index check.
+11. Zero delta leaves influences alone.
+12. Negative, `NaN` and infinite delta.
+13. Neutral transition.
+14. Isolation of unrelated morph targets.
+15. Unsupported expression errors.
+16. Typed influence arrays.
+17. Invalid initial influence values.
+18. `smoothing: 0` as instant.
+19. Numeric strings as `deltaSeconds`.
+20. The 0.1 second delta cap.
+21. A non-zero initial influence kept until commanded.
+22. Blink and smile updated independently in one frame.
+23. An empty influence array rejected through the index check.
+24. An infinite delta as one capped step.
+25. The influence array re-read from the mesh every update.
+26. Morph attributes that do not match the influences.
+27. An out-of-range initial influence clamped through `update(0)`.
+28. `NaN` and `Infinity` arriving at a full target of 1.
+29. The default smoothing of 18.
 
 ## B33b acceptance criteria
 
