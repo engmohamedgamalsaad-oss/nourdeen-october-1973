@@ -12,6 +12,23 @@ also animates them, the mixer and the controller fight over the same
 `morphTargetInfluences` entries and the last writer wins, so the face
 flickers or freezes depending on call order.
 
+## Consumer guard
+
+`setBlink` and `setSmile` throw when the matching morph was not configured.
+Check the capability once at setup and only call the setter inside that
+branch; never call it per frame without the check.
+
+```js
+if (expressions.capabilities.blink) {
+  expressions.setBlink(1);
+}
+```
+
+One controller drives one Mesh (one glTF primitive). A mesh with several
+primitives becomes several Mesh objects, each with its own dictionary and
+influences, so create one controller per Mesh. Do not build for
+multi-primitive until a real mesh needs it.
+
 ## Owner decisions
 
 - Full body, not a bust. Legs and arms, generic well-proportioned stylized
