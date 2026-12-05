@@ -14,7 +14,7 @@
     var mobile = (matchMedia('(max-width: 700px)').matches || matchMedia('(pointer: coarse)').matches);
     // 2026-12-05: desktop also loads the 1.4 MB MOBILE build for now - the 10 MB MASTER is too heavy for a page.
     // The MASTER build stays available via ?glb= until a mid-size version exists.
-    var rel = '../../assets/3d/karma/muse_B33b_2026-11-27/karma_hyper3d_fullbody_MOBILE_EXPERIMENT_NOT_FINAL_B33b.glb';
+    var rel = '../../assets/3d/karma/muse_B33b_face_iter2_2026-12-05/iter2_tex.glb'; // iter2 face-texture test build (branch instinct/karma-b33b-face-iter2 only); base B33b stays at ../muse_B33b_2026-11-27/
     var glb = q.get('glb') || window.KARMA_GLB_URL || (here ? new URL(rel, here).href : rel);
     var base = window.KARMA_THREE_BASE || 'https://cdn.jsdelivr.net/npm/three@0.170.0';
     var im = document.createElement('script'); im.type = 'importmap';
