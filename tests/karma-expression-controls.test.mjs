@@ -1,18 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 
-// Load the ES module without requiring a repository-wide package.json.
-const source = await readFile(
-  new URL('../karma/expressions/karma_expression_controls.mjs', import.meta.url),
-  'utf8'
-);
-
-const moduleUrl =
-  'data:text/javascript;base64,' +
-  Buffer.from(source).toString('base64');
-
-const { createKarmaExpressionControls } = await import(moduleUrl);
+import { createKarmaExpressionControls } from '../karma/expressions/karma_expression_controls.mjs';
 
 function createMesh() {
   return {
@@ -140,7 +129,7 @@ test('clamps blink and smile values', () => {
   assert.ok(mesh.morphTargetInfluences[1] > 0.99);
 });
 
-test('handles NaN and infinite input values safely', () => {
+test('saturates infinities and ignores unusable command values', () => {
   const mesh = createMesh();
 
   const controls = createKarmaExpressionControls(mesh, {
@@ -148,13 +137,31 @@ test('handles NaN and infinite input values safely', () => {
     smoothing: 100,
   });
 
+  controls.setBlink(1);
+  controls.update(0.1);
+  assert.ok(mesh.morphTargetInfluences[0] > 0.99);
+
+  // NaN and non-numbers must not command a change.
   controls.setBlink(NaN);
   controls.update(0.1);
-  assert.equal(mesh.morphTargetInfluences[0], 0);
+  assert.ok(mesh.morphTargetInfluences[0] > 0.99);
 
+  controls.setBlink('0');
+  controls.update(0.1);
+  assert.ok(mesh.morphTargetInfluences[0] > 0.99);
+
+  controls.setBlink(undefined);
+  controls.update(0.1);
+  assert.ok(mesh.morphTargetInfluences[0] > 0.99);
+
+  // +Infinity means fully on, -Infinity fully off.
   controls.setBlink(Infinity);
   controls.update(0.1);
-  assert.equal(mesh.morphTargetInfluences[0], 0);
+  assert.ok(mesh.morphTargetInfluences[0] > 0.99);
+
+  controls.setBlink(-Infinity);
+  controls.update(0.1);
+  assert.ok(mesh.morphTargetInfluences[0] < 0.01);
 });
 
 test('interpolates toward the target instead of jumping immediately', () => {
@@ -290,4 +297,127 @@ test('normalizes invalid initial influence values', () => {
   controls.update(0.1);
 
   assert.equal(mesh.morphTargetInfluences[0], 0);
+});
+
+test('smoothing zero applies the target immediately', () => {
+  const mesh = createMesh();
+
+  const controls = createKarmaExpressionControls(mesh, {
+    blinkName: 'Blink',
+    smoothing: 0,
+  });
+
+  // A zero-length frame still changes nothing.
+  controls.setBlink(1);
+  controls.update(0);
+  assert.equal(mesh.morphTargetInfluences[0], 0);
+
+  controls.update(0.016);
+  assert.equal(mesh.morphTargetInfluences[0], 1);
+
+  controls.setBlink(0);
+  controls.update(0.016);
+  assert.equal(mesh.morphTargetInfluences[0], 0);
+});
+
+test('accepts numeric strings as deltaSeconds', () => {
+  const fromString = createMesh();
+  const a = createKarmaExpressionControls(fromString, {
+    blinkName: 'Blink',
+    smoothing: 10,
+  });
+  a.setBlink(1);
+  a.update('0.05');
+  const value = fromString.morphTargetInfluences[0];
+  assert.ok(value > 0 && value < 1);
+
+  const fromNumber = createMesh();
+  const b = createKarmaExpressionControls(fromNumber, {
+    blinkName: 'Blink',
+    smoothing: 10,
+  });
+  b.setBlink(1);
+  b.update(0.05);
+
+  assert.equal(value, fromNumber.morphTargetInfluences[0]);
+});
+
+test('caps deltaSeconds at 0.1 seconds', () => {
+  const huge = createMesh();
+  const a = createKarmaExpressionControls(huge, {
+    blinkName: 'Blink',
+    smoothing: 10,
+  });
+  a.setBlink(1);
+  a.update(5);
+
+  const capped = createMesh();
+  const b = createKarmaExpressionControls(capped, {
+    blinkName: 'Blink',
+    smoothing: 10,
+  });
+  b.setBlink(1);
+  b.update(0.1);
+
+  assert.equal(huge.morphTargetInfluences[0], capped.morphTargetInfluences[0]);
+});
+
+test('keeps a non-zero initial influence until commanded', () => {
+  const mesh = {
+    morphTargetDictionary: {
+      Blink: 0,
+    },
+    morphTargetInfluences: [0.6],
+  };
+
+  const controls = createKarmaExpressionControls(mesh, {
+    blinkName: 'Blink',
+    smoothing: 100,
+  });
+
+  controls.update(0.1);
+  assert.ok(Math.abs(mesh.morphTargetInfluences[0] - 0.6) < 1e-6);
+
+  controls.setBlink(0);
+  controls.update(0.1);
+  assert.ok(mesh.morphTargetInfluences[0] < 0.01);
+});
+
+test('updates blink and smile independently in one update', () => {
+  const mesh = createMesh();
+
+  const controls = createKarmaExpressionControls(mesh, {
+    blinkName: 'Blink',
+    smileName: 'Smile',
+    smoothing: 100,
+  });
+
+  controls.setBlink(1);
+  controls.setSmile(0);
+  controls.update(0.1);
+
+  assert.ok(mesh.morphTargetInfluences[0] > 0.99);
+  assert.equal(mesh.morphTargetInfluences[1], 0);
+
+  controls.setBlink(0);
+  controls.setSmile(0.5);
+  controls.update(0.1);
+
+  assert.ok(mesh.morphTargetInfluences[0] < 0.01);
+  assert.ok(mesh.morphTargetInfluences[1] > 0.49);
+  assert.ok(mesh.morphTargetInfluences[1] < 0.51);
+});
+
+test('rejects morph indices outside an empty influence array', () => {
+  const mesh = {
+    morphTargetDictionary: {
+      Blink: 0,
+    },
+    morphTargetInfluences: [],
+  };
+
+  assert.throws(
+    () => createKarmaExpressionControls(mesh, { blinkName: 'Blink' }),
+    /Invalid index/
+  );
 });

@@ -1,6 +1,8 @@
 // Three.js morph-target adapter.
 // Only modifies explicitly configured blink and smile morph targets.
 
+const MAX_DELTA_SECONDS = 0.1;
+
 export function createKarmaExpressionControls(mesh, {
   blinkName = null,
   smileName = null,
@@ -26,10 +28,7 @@ export function createKarmaExpressionControls(mesh, {
   const dict = mesh.morphTargetDictionary;
   const values = mesh.morphTargetInfluences;
 
-  if (
-    !Number.isInteger(values.length) ||
-    values.length < 0
-  ) {
+  if (!Number.isInteger(values.length)) {
     throw new TypeError('Invalid morphTargetInfluences length');
   }
 
@@ -59,14 +58,25 @@ export function createKarmaExpressionControls(mesh, {
     throw new Error('Blink and smile must use different morph targets');
   }
 
-  const clamp = n =>
-    Math.max(0, Math.min(1, Number.isFinite(n) ? n : 0));
+  // Read side: any unusable stored influence reads as 0.
+  const readValue = n => (Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0);
 
-  const target = { blink: 0, smile: 0 };
-  const current = {
-    blink: blink === null ? 0 : clamp(values[blink]),
-    smile: smile === null ? 0 : clamp(values[smile]),
+  // Command side: finite numbers clamp to 0..1, infinities saturate,
+  // and anything else (NaN, non-numbers) leaves the target unchanged.
+  const command = (value, previous) => {
+    if (typeof value !== 'number' || Number.isNaN(value)) return previous;
+    if (value === Infinity) return 1;
+    if (value === -Infinity) return 0;
+    return Math.min(1, Math.max(0, value));
   };
+
+  // Start where the mesh already is, so the first update does not snap a
+  // non-zero preset to zero.
+  const current = {
+    blink: blink === null ? 0 : readValue(values[blink]),
+    smile: smile === null ? 0 : readValue(values[smile]),
+  };
+  const target = { blink: current.blink, smile: current.smile };
 
   const capabilities = Object.freeze({
     blink: blink !== null,
@@ -80,14 +90,14 @@ export function createKarmaExpressionControls(mesh, {
       if (blink === null) {
         throw new Error('Blink morph is not present in this model');
       }
-      target.blink = clamp(value);
+      target.blink = command(value, target.blink);
     },
 
     setSmile(value) {
       if (smile === null) {
         throw new Error('Smile morph is not present in this model');
       }
-      target.smile = clamp(value);
+      target.smile = command(value, target.smile);
     },
 
     neutral() {
@@ -96,11 +106,15 @@ export function createKarmaExpressionControls(mesh, {
     },
 
     update(deltaSeconds) {
-      const dt = Number.isFinite(deltaSeconds)
-        ? Math.max(0, Math.min(0.1, deltaSeconds))
+      const seconds = Number(deltaSeconds);
+      const dt = Number.isFinite(seconds)
+        ? Math.min(MAX_DELTA_SECONDS, Math.max(0, seconds))
         : 0;
 
-      const alpha = 1 - Math.exp(-smoothing * dt);
+      // smoothing 0 means instant; a zero-length frame still changes nothing.
+      const alpha = dt === 0
+        ? 0
+        : (smoothing === 0 ? 1 : 1 - Math.exp(-smoothing * dt));
 
       current.blink +=
         (target.blink - current.blink) * alpha;

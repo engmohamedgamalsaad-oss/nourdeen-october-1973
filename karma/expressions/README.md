@@ -62,14 +62,32 @@ Returned interface:
 
 - `capabilities.blink`: whether blink is configured.
 - `capabilities.smile`: whether smile is configured.
-- `setBlink(value)`: sets blink target in the range 0..1.
-- `setSmile(value)`: sets smile target in the range 0..1.
+- `setBlink(value)`: sets blink target in the range 0..1. Throws when
+  `blinkName` was not configured.
+- `setSmile(value)`: sets smile target in the range 0..1. Throws when
+  `smileName` was not configured.
 - `neutral()`: sets configured expression targets to zero.
 - `update(deltaSeconds)`: interpolates current values toward targets.
 
-Invalid expression values are safely clamped.
+Value rules:
+
+- A finite number clamps to 0..1, so `-1` reads as 0 and `2` as 1.
+- `+Infinity` saturates to 1 and `-Infinity` to 0, so an overflowing
+  computation still means fully on or fully off.
+- `NaN` and non-numbers (`undefined`, `null`, `'0.5'`, `true`) are
+  ignored: the target keeps its previous value instead of snapping to 0.
+- `smoothing: 0` means instant, and a zero-length frame still changes
+  nothing.
+- `deltaSeconds` accepts a number or a numeric string and is capped at
+  0.1 seconds per call.
+- The controller starts from the mesh's current influence values, so a
+  non-zero preset is not pulled to zero by the first `update`. Stored
+  influences that are not finite read as 0.
+
 Invalid morph names and indices produce explicit errors.
 Blink and smile cannot share the same morph index.
+Calling `setBlink` or `setSmile` without the matching morph throws rather
+than silently storing a value the model cannot show.
 
 ## Tests
 
@@ -89,7 +107,7 @@ The isolated tests cover:
 6. Invalid morph indices.
 7. Duplicate morph indices.
 8. Input clamping.
-9. NaN and Infinity handling.
+9. Infinity saturation and ignored `NaN`/non-numbers.
 10. Smooth interpolation.
 11. Zero and invalid delta values.
 12. Neutral transition.
@@ -97,6 +115,12 @@ The isolated tests cover:
 14. Unsupported expression errors.
 15. Typed influence arrays.
 16. Invalid initial influence values.
+17. `smoothing: 0` as instant.
+18. Numeric strings as `deltaSeconds`.
+19. The 0.1 second delta cap.
+20. A non-zero initial influence kept until commanded.
+21. Blink and smile updated independently in one frame.
+22. An empty influence array rejected through the index check.
 
 ## B33b acceptance criteria
 
