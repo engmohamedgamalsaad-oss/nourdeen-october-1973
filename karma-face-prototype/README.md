@@ -154,6 +154,114 @@ Mohamed's alone to judge.**
   `renders/comparison-neutral-front.png` (reference face crop left,
   v2 render right).
 
+## v3 — landmark deform (2026-12-05)
+
+MediaPipe Face Landmarker (478 landmarks) run **locally, CPU only**, on
+the reference face crop — measurements only, no texture or projection
+(approved by Mohamed 00:37 EET 2026-12-05). Full numbers:
+`measurements.md` (v3 section) and `landmarks_v3.json`.
+
+### (a) What changed vs v2 — and why
+
+The v2 ratios were wrong: they came from hand-pointed visual grounding,
+and MediaPipe + re-grounding showed systematic errors of 10–17 units in
+several v2 points. The face is **narrower and taller** than v2 thought
+(width/height 0.850, not 0.969); the **mouth sits higher** (neutral line
+y = 0.047 m, mouth → chin 0.048 m, not 0.030 m); the **nose is much
+wider** (nostrils ±0.0195 m, wings ±0.0235 m); the eyes are **closer
+together and narrower** (±0.0354 m, width 0.0314 m); the **chin narrows
+fast below the mouth** (the v2 "wide lower face" kept the chin at 0.063 m
+half-width at y = 0.022; measured: 0.031 m). The side profile adds depth:
+the nose tip is only 3.9 mm in front of the forehead (v2's nose stuck
+out 17 mm), the chin sits 24 units behind the forehead front, ears at
+(±0.076, 0.105, −0.037).
+
+- **Generator:** `build_head_v3.py` (from `build_head.py` via
+  `patch_to_v3.py`, reproducible) + `tps_deform_v3_snippet.py`
+  (thin-plate spline: 66 landmark control points — eye contours, jaw
+  oval, nose, side-profile depth — + 892 anchors pinning the back of
+  the head, crown and poles; max displacement 14.2 mm; displacement
+  mirror asymmetry 0.04 mm). The oval profile is applied per-ring,
+  replacing v2's "wide" factor. Ring-density bands re-centred on the
+  new feature heights.
+- **Measured ratios now match the landmarks:** face width/height 0.850
+  (target 0.850), cheek half-width 0.0787 (target 0.0787), jaw
+  half-width 0.0753 (target 0.0747), jaw/cheek 0.958 (target 0.949),
+  eye centres ±0.0354 at y = 0.1128 (exact), nose tip 4.1 mm in front
+  of the forehead (target 3.9 mm). All measured from the reloaded GLB
+  by the independent verifier `verify_v3.py`, not from the build log.
+- **Total: 15,334 triangles** (unchanged — same grid, same parts) — far
+  below the 60,000 mobile budget. Morph target still named exactly
+  **`Smile`** on `Head`; morph delta nearest-mirror asymmetry 0.007 mm
+  (v2: 0.056 mm). Head watertight, volume 0.004058 m³, outward winding.
+  Teeth hidden in neutral, proud in smile (verified numerically).
+- **New comparisons:** `renders/v3-comparison-neutral-front.png`,
+  `v3-comparison-smile-front.png` (reference crop vs render) and
+  `v3-comparison-side.png` (reference side profile vs left-profile
+  render) — all viewed before delivery, plus `v3-neutral/smile-{front,
+  side, side-left, three-quarter}.png` and `v3-wireframe-*.png`.
+
+### (b) Honest list of remaining differences (render vs reference)
+
+Checked against the v3 comparisons. **No likeness claim — likeness is
+Mohamed's alone to judge.**
+
+- **Still a generic stylized child face, not Karma.** The outline and
+  feature positions now match the measured landmarks, but the specific
+  shapes (eye shape, nose shape, lip shape) are parametric
+  approximations. It does not look like the reference child.
+- **Eyes:** still round white balls with a disc iris; the reference
+  eyes are almond-shaped with large dark irises, a visible upper-lid
+  crease and lashes. The eyeballs read as protruding from the
+  three-quarter view (radius 0.019 against a narrower socket). The TPS
+  reshaped the socket outline but the eyeball/lid meshes are unchanged
+  in kind.
+- **Nose:** flatter from the front now (per the side profile) — it
+  reads as two dark dots with almost no visible bridge or tip from the
+  front. The reference nose has a defined tip and nostril wings.
+- **Lips:** geometry-only lips in skin colour; the reference has full
+  pink lips with a Cupid's bow. The neutral mouth is a faint line.
+- **Teeth:** a single curved white band, no individual teeth; it reads
+  grey in the renders (shading), not white.
+- **Brows:** flat dark strips; they float slightly off the surface at
+  the outer ends (visible in three-quarter). Their positions are
+  v2's — MediaPipe's brow points were unreliable.
+- **Skin:** one flat colour; no blush, no shading, no lip colour.
+  No textures by design.
+- **No hair** (another assistant's job) — the bald head reads as a tall
+  egg; the reference face is framed by hair.
+- **Side view:** the mouth recess still reads as a small notch; the
+  chin underside step from v1/v2 is still there.
+
+### (c) What the landmark approach could not fix, and why
+
+- **Eye/nose/lip shapes:** landmarks give positions and outlines, not
+  soft-tissue shape. The almond eye, lid crease, lashes, nostril
+  wings and lip volume need sculpted topology, not a deformed
+  ellipsoid — same limit as v2, only the positions are now right.
+- **The sculpt step is still a human job** (see the method research in
+  the main chat): MediaPipe measures the face, it does not sculpt it.
+- **Brow positions** are unmeasured (MediaPipe's brow points are
+  unreliable on this face) and kept from v2.
+- **Back of the head** is not landmark-constrained (hair in both
+  views); it is held fixed by the TPS anchors and keeps v2's shape.
+
+### (d) How to view / decode (v3)
+
+Same as v2, with v3 files: `head.gltf` (self-contained, `Smile` morph),
+`head.glb` via `base64 -d head.glb.b64 > head.glb`, renders via
+`base64 -d renders/v3-*.png.b64 > renders/v3-*.png`. Regenerate with
+`python3 build_head_v3.py` (needs numpy, scipy, trimesh, pygltflib,
+matplotlib, Pillow; the venv at `~/workspace/karma-face-proto/.venv/bin/python`
+has them, plus mediapipe for `extract_landmarks_v3.py` — that script also
+needs the `face_landmarker.task` model file and the `LD_LIBRARY_PATH`
+stub for `libGLESv2.so.2`, see `measurements.md` v3). Verify with
+`python3 verify_v3.py head.glb` and `python3 verify_v3.py head.gltf`.
+Regenerate the text forms after any rebuild:
+`python3 convert_to_text.py` (verified: `.gltf` reloads with the morph
+intact, `head.glb.b64` round-trips byte-exact, all PNG `.b64`
+round-trips OK).
+
 ## What this is
 
 A head-only prototype built **from scratch** (Custom Topology): a UV-grid head
@@ -168,46 +276,102 @@ textures or projection. Solid colours only. Free tools only
 
 | File | What it is |
 |---|---|
-| `measurements.md` | Measured reference landmarks and ratios (visual grounding) + the mesh values they map to. The v2 acceptance basis. |
+| `measurements.md` | Measured reference landmarks and ratios (visual grounding v2 + MediaPipe landmarks v3) + the mesh values they map to. The v3 acceptance basis. |
 | `review-notes.md` | Review of the previous attempts (Q, ICT FaceKit, MakeHuman V, AD) and the design decisions taken from their failures. |
-| `build_head.py` | The generator script (reproducible: run it to rebuild everything). |
+| `build_head.py` | The v2 generator script (kept intact). |
+| `build_head_v3.py` | The v3 generator script (reproducible: run it to rebuild everything). Built from `build_head.py` by `patch_to_v3.py`. |
+| `patch_to_v3.py` | The patch that turns `build_head.py` into `build_head_v3.py` (asserts every replacement). |
+| `tps_deform_v3_snippet.py` | The thin-plate-spline landmark deform, inserted into the v3 generator. |
+| `extract_landmarks_v3.py` | Runs MediaPipe Face Landmarker locally on the reference face crop → `landmarks_v3.json`. |
+| `landmarks_v3.json` | All 478 MediaPipe landmarks (full-image 0–1000 coords). Measurements only. |
+| `landmark_frame_v3.json` | De-rotation frame: pupil-line tilt −7.62°, face centre, hairline, scale. |
+| `landmarks_derotated_v3.npy` | De-rotated landmarks (derived binary, NOT committed — regenerable from `landmarks_v3.json` + the frame). |
+| `verify_v3.py` | Independent verifier: re-reads `head.glb` / `head.gltf` from disk (tris, morph, symmetry, watertight, measured ratios). |
+| `landmarks_overlay_v3.png` / `eyes_overlay_v3.png` | Landmark overlays used to check the MediaPipe fit (see `.b64`). |
+| `reference_face_crop_v3.png` | The face crop the landmarker ran on (see `.b64`). |
 | `head.gltf` | The model, self-contained (JSON + embedded base64 buffer). Opens in any glTF viewer and in Three.js. One mesh `Head` carries the morph target **`Smile`**. |
 | `head.glb.b64` | The exact same model as a `.glb`, stored as base64 text (the GitHub connector pushes text only). Recover with: `base64 -d head.glb.b64 > head.glb` |
 | `renders/*.png.b64` | Comparison renders as base64 text. Recover with: `base64 -d <file>.b64 > <file>.png` |
-| `renders/neutral-{front,side,three-quarter}.png` | Neutral expression (see `.b64`). |
-| `renders/smile-{front,side,three-quarter}.png` | Smile (morph target applied). |
-| `renders/wireframe-{front,three-quarter}.png` | Wireframe, showing the loop layout. |
+| `renders/v3-*.png.b64` | v3 renders + comparisons as base64 text (front/side/side-left/three-quarter neutral + smile, wireframes, 3 comparisons). |
+| `renders/neutral-{front,side,three-quarter}.png` | Neutral expression, v2 (see `.b64`). |
+| `renders/smile-{front,side,three-quarter}.png` | Smile (morph target applied), v2. |
+| `renders/wireframe-{front,three-quarter}.png` | Wireframe, v2, showing the loop layout. |
 | `renders/comparison-{smile,neutral}-front.png` | Reference face crop (left) vs v2 render (right), same panel size, labelled. |
+| `renders/v3-{neutral,smile}-{front,side,side-left,three-quarter}.png` | v3 renders (see `.b64`). `side-left` is the left profile, matching the reference side view. |
+| `renders/v3-wireframe-{front,three-quarter}.png` | v3 wireframes. |
+| `renders/v3-comparison-{smile,neutral}-front.png` | Reference face crop vs v3 render. |
+| `renders/v3-comparison-side.png` | Reference side profile vs v3 left-profile render. |
 
 Why `.b64` / embedded `.gltf`: the GitHub connector used here pushes text
 files only and rejects binary content, so binary outputs are stored as
 base64 text. The `.gltf` is the directly usable model; the `.b64` files are
 byte-exact recoveries of the `.glb` and the PNG renders.
 
-## The model (v2 — current)
+## The model (v3 — current)
 
 - **Head**: UV grid, 56 rings × 88 columns, 4,930 verts / 9,856 tris.
-  Watertight, outward winding (signed volume positive). Child proportions
-  from the measured reference ratios (see v2 section above): large low-set
-  eyes, small nose, full round cheeks, wide jaw, small chin, short face.
+  Watertight, outward winding (signed volume positive). Landmark-fitted
+  proportions (see v3 section above): face width/height 0.850, eyes
+  ±0.0354 at y = 0.1128, mouth line y = 0.047, nose tip 4.1 mm in front
+  of the forehead, chin narrowing fast below the mouth per the measured
+  oval profile, TPS-deformed to the eye contours / jaw oval / nose /
+  side-profile depth with the back of the head held fixed.
 - **Eyes**: separate eyeballs (white) + iris discs (dark brown), set deep in
   the sockets, with upper/lower eyelid shells and arched brow strips.
-  **Nose**: small, with nostril depressions + dark nostril discs.
-  **Ears**: simple scaled shells. **Teeth**: white upper-teeth band,
+  **Nose**: wider than v2, with nostril depressions + dark nostril discs
+  at ±0.0140.
+  **Ears**: simple scaled shells at (±0.076, 0.105, −0.037) (from the side
+  profile). **Teeth**: white upper-teeth band,
   visible only when smiling. **MouthInterior**: dark shape just behind the
   lips, visible only through the open smile.
 - **Morph target `Smile`** (on `Head`): mouth corners up/out (wide,
   symmetric), cheeks lift, upper lip rises, lower lip drops, mouth groove
-  opens. Max displacement ≈ 8.9 mm.
+  opens. Max displacement ≈ 12.9 mm (y). Symmetry verified on the stored
+  GLB delta (worst 0.007 mm).
 - **Total: 15,334 triangles** (Head 9,856 + eyes/irises/lids/brows/ears/
   nostrils/teeth/mouth 5,478) — far below the 60,000-triangle mobile budget.
-- **Scale**: crown at y=0.24 m, chin underside at y≈0.013 m (head height
-  0.227 m). Prototype scale only; match to the body/contract scale later.
+- **Scale**: crown at y=0.24 m, chin underside at y≈0.009 m (head height
+  0.231 m). Prototype scale only; match to the body/contract scale later.
 - **Materials**: solid base colours only (skin / eye white / iris / brow /
   nostril / teeth / mouth interior). No textures.
 
-v1 numbers (superseded): 14,016 triangles, no lids/brows/nostrils/teeth,
-eyes at y=0.142, mouth at y=0.070, jaw taper 0.68, morph max ≈ 10.5 mm.
+v2 numbers (superseded): 14,016 triangles in v1; v2 15,334 triangles,
+eyes at y=0.107, mouth at y=0.038, eye centres ±0.0397, face width/height
+0.969, nose tip 17 mm in front of the forehead, chin half-width 0.063 m
+at y=0.022, morph max ≈ 8.9 mm, morph asymmetry 0.056 mm.
+
+## What was tested (verified, v3)
+
+- GLB loads in trimesh and pygltflib; morph target `Smile` present on
+  read-back (`targets: [{'POSITION': 23}]`, extras
+  `targetNames: ['Smile']`); triangle count 15,334 (verified from the
+  reloaded GLB **and** the reloaded `.gltf`, by `verify_v3.py`, not just
+  the build log); head watertight; winding outward; head volume
+  0.004058 m³.
+- Smile symmetry verified numerically on the stored GLB morph delta
+  (nearest-mirror check over all 4,930 vertices, worst asymmetry
+  **0.007 mm**). TPS deform symmetry 0.04 mm; neutral mesh mirror
+  asymmetry 0.013 mm.
+- Measured ratios from the reloaded GLB match the landmark targets:
+  face width/height 0.850 (target 0.850), cheek half-width 0.0787
+  (target 0.0787), jaw half-width 0.0753 (target 0.0747), jaw/cheek
+  0.958 (target 0.949), eye centroids ±0.0354 at y = 0.1128 (exact),
+  nose tip 4.1 mm in front of the forehead (target 3.9 mm).
+- Teeth hidden in neutral, proud in smile — verified numerically
+  (teeth front z 0.0808 m vs neutral floor 0.0838 m vs smile floor
+  0.0772 m) and visually (neutral render shows no teeth/interior).
+- Renders inspected visually (front / side / left-profile /
+  three-quarter, neutral + smile, wireframes, and the three
+  reference-vs-render comparisons): narrower/taller face, mouth higher
+  with a longer chin, flatter/wider nose, smooth wireframe with no
+  TPS waviness or pinching.
+- Generator is deterministic: re-running `build_head_v3.py`
+  reproduces the GLB (same sha256) and the renders.
+  `convert_to_text.py` verified: `.gltf` reloads with the morph
+  intact, `head.glb.b64` round-trips byte-exact, all PNG `.b64`
+  round-trips OK (including the 13 new v3 renders).
+- The v3 build was rebuilt after a snippet change (`.npy` fallback)
+  and re-verified with identical numbers before committing.
 
 ## What was tested (verified, v2)
 
