@@ -1,0 +1,22 @@
+roll deg ref -8.6 model -5.8 | IPD px ref 98.0 model 236.2
+landmark                     ref   model   err IPD   err %  score w
+hairline_above_eyes        1.074   1.017    -0.057     -5%     87 0.5
+eye_width                  0.497   0.486    -0.011     -2%     94 1.0
+eye_height                 0.133   0.135    +0.003     +2%     98 1.0
+nose_width                 0.648   0.618    -0.030     -5%     88 1.0
+nose_tip_below_eyes        0.642   0.717    +0.074    +12%     69 1.0
+nose_tip_projection          n/a     n/a  not measurable from frontal photo
+mouth_width                0.824   0.834    +0.010     +1%     97 1.5
+mouth_below_eyes           0.984   0.959    -0.024     -2%     90 1.0
+lip_height                 0.385   0.304    -0.081    -21%     55 1.0
+chin_below_eyes            1.720   1.668    -0.053     -3%     85 1.0
+chin_projection              n/a     n/a  not measurable from frontal photo
+jaw_width_mouth_lvl        2.018   2.007    -0.012     -1%     98 1.0
+cheek_width                2.243   2.156    -0.087     -4%     86 1.5
+ear_top_below_eyes        -0.176   0.077    +0.254   +144%     44 0.5
+ear_bottom_below_eyes      0.560   0.604    +0.044     +8%     90 0.5
+face_w_over_h              0.803   0.803    +0.000     +0%    100 1.5
+
+LIKENESS SCORE S4_seams: 86.4%
+
+NOTE: scores in the table are rounded to integers. Total computed from unrounded scores = 86.445 (86.4). Seam strength: round0 4.38 / iter2 20.23 / iter3 5.15.

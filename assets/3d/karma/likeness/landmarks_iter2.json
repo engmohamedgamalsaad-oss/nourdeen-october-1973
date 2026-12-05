@@ -1,0 +1,155 @@
+{
+ "iteration": "iter2_patch_plus_prim0",
+ "ref": {
+  "source": "ref_karma-avatar-84476d0a.jpg (825x673), source px, annotated by eye on 2.6x grid crop (x0=220,y0=90). Error ~ +-2px",
+  "pupilL": [
+   325.8,
+   285.4
+  ],
+  "pupilR": [
+   422.7,
+   270.8
+  ],
+  "eyeL_outer": [
+   302.7,
+   288
+  ],
+  "eyeL_inner": [
+   348.8,
+   292
+  ],
+  "eyeR_inner": [
+   400,
+   278
+  ],
+  "eyeR_outer": [
+   450,
+   267.7
+  ],
+  "eye_height_px": 13,
+  "nose_width_px": 63.5,
+  "nose_tip": [
+   386,
+   340
+  ],
+  "mouthL": [
+   350.8,
+   378.5
+  ],
+  "mouthR": [
+   430.8,
+   367.7
+  ],
+  "lip_top": [
+   393,
+   362
+  ],
+  "lip_bottom": [
+   389,
+   400.8
+  ],
+  "chin": [
+   400.8,
+   444.6
+  ],
+  "cheekL": [
+   277.7,
+   300
+  ],
+  "cheekR": [
+   500,
+   300
+  ],
+  "jawL": [
+   302.7,
+   371
+  ],
+  "jawR": [
+   502.7,
+   371
+  ],
+  "hairline": [
+   385,
+   170
+  ],
+  "ear_top_px_y": 259,
+  "ear_bottom_px_y": 332,
+  "notes": "hairline is covered by bangs (estimate, low confidence, weight 0.5). Left ear hidden by hair: only right ear measured. nose tip projection and chin projection NOT measurable from a frontal photo."
+ },
+ "model": {
+  "source": "tex2_front_nohair.png (iter2: avatar projected onto prim1 patch + face region of prim0). Same frame. Annotated by eye on 1.3x grid crop (x0=200,y0=250). Ears unchanged (geometry).",
+  "pupilL": [
+   388,
+   586
+  ],
+  "pupilR": [
+   623,
+   562
+  ],
+  "eyeL_outer": [
+   338,
+   588
+  ],
+  "eyeL_inner": [
+   450,
+   596
+  ],
+  "eyeR_inner": [
+   577,
+   577
+  ],
+  "eyeR_outer": [
+   692,
+   554
+  ],
+  "eye_height_px": 32,
+  "nose_width_px": 146,
+  "nose_tip": [
+   527,
+   742
+  ],
+  "mouthL": [
+   446,
+   815
+  ],
+  "mouthR": [
+   640,
+   781
+  ],
+  "lip_top": [
+   546,
+   792
+  ],
+  "lip_bottom": [
+   538,
+   865
+  ],
+  "chin": [
+   554,
+   965
+  ],
+  "cheekL": [
+   296,
+   626
+  ],
+  "cheekR": [
+   808,
+   626
+  ],
+  "jawL": [
+   277,
+   797
+  ],
+  "jawR": [
+   796,
+   797
+  ],
+  "hairline": [
+   480,
+   335
+  ],
+  "ear_top_px_y": 595,
+  "ear_bottom_px_y": 720,
+  "notes": "ears = geometry of prims 4/5 (y range 1.418-1.493 -> px y), they sit outside the face edge. Face is a texture projection (karma_face_b7proj) painted from the generated grok image; mouth/nose/eyes are texture, not geometry."
+ }
+}

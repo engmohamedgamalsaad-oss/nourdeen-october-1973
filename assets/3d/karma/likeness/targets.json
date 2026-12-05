@@ -1,0 +1,88 @@
+{
+ "_note": "ref values below are stale grok-image numbers and are NOT used; measure.py takes the ref from the avatar annotation. Only w (weight) and tol (IPD units; score hits 0 at 3x tol) are used. ref null = not measurable from a frontal photo.",
+ "ref_ipd_px": 93,
+ "landmarks": {
+  "hairline_above_eyes": {
+   "ref": 1.23,
+   "w": 0.5,
+   "tol": 0.15
+  },
+  "eye_width": {
+   "ref": 0.505,
+   "w": 1.0,
+   "tol": 0.06
+  },
+  "eye_height": {
+   "ref": 0.18,
+   "w": 1.0,
+   "tol": 0.05
+  },
+  "nose_width": {
+   "ref": 0.6,
+   "w": 1.0,
+   "tol": 0.08
+  },
+  "nose_tip_below_eyes": {
+   "ref": 0.6,
+   "w": 1.0,
+   "tol": 0.08
+  },
+  "nose_tip_projection": {
+   "ref": null,
+   "w": 0.0,
+   "tol": null,
+   "_note": "frontal ref cannot give this; needs a profile reference"
+  },
+  "mouth_width": {
+   "ref": 0.97,
+   "w": 1.5,
+   "tol": 0.1
+  },
+  "mouth_below_eyes": {
+   "ref": 0.92,
+   "w": 1.0,
+   "tol": 0.08
+  },
+  "lip_height": {
+   "ref": 0.3,
+   "w": 1.0,
+   "tol": 0.06
+  },
+  "chin_below_eyes": {
+   "ref": 1.52,
+   "w": 1.0,
+   "tol": 0.12
+  },
+  "chin_projection": {
+   "ref": null,
+   "w": 0.0,
+   "tol": null,
+   "_note": "needs profile reference"
+  },
+  "jaw_width_mouth_lvl": {
+   "ref": 2.15,
+   "w": 1.0,
+   "tol": 0.2
+  },
+  "cheek_width": {
+   "ref": 2.38,
+   "w": 1.5,
+   "tol": 0.2
+  },
+  "ear_top_below_eyes": {
+   "ref": -0.23,
+   "w": 0.5,
+   "tol": 0.15
+  },
+  "ear_bottom_below_eyes": {
+   "ref": 0.64,
+   "w": 0.5,
+   "tol": 0.15
+  },
+  "face_w_over_h": {
+   "ref": 0.86,
+   "w": 1.5,
+   "tol": 0.06
+  }
+ }
+}

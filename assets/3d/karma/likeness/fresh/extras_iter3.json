@@ -1,0 +1,148 @@
+{
+ "note": "extra metrics, separate from the official 14-point score. tolerances chosen by the annotator, not from targets.json. Annotated by eye on grid crops (ref 6-8x, model 3-6x).",
+ "annotations": {
+  "ref": {
+   "browL": [
+    315,
+    252
+   ],
+   "browL_thick": 8,
+   "browR": [
+    418,
+    236
+   ],
+   "browR_thick": 8,
+   "lidtopL": [
+    326,
+    276
+   ],
+   "lidtopR": [
+    421,
+    263
+   ],
+   "nostrilL": [
+    361,
+    344
+   ],
+   "nostrilR": [
+    396,
+    338
+   ],
+   "nostrilL_w": 10,
+   "nostrilR_w": 10
+  },
+  "model": {
+   "browL": [
+    372,
+    512
+   ],
+   "browL_thick": 18,
+   "browR": null,
+   "browR_thick": null,
+   "lidtopL": [
+    402,
+    565
+   ],
+   "lidtopR": [
+    637,
+    541
+   ],
+   "nostrilL": [
+    472,
+    730
+   ],
+   "nostrilR": [
+    558,
+    717
+   ],
+   "nostrilL_w": 21,
+   "nostrilR_w": 17
+  }
+ },
+ "metrics": {
+  "browL_height": {
+   "ref": 0.35345426371765637,
+   "model": 0.3208350476735658,
+   "err": -0.03261921604409057,
+   "score": 89.12692798530315,
+   "tol": 0.1
+  },
+  "browL_thickness": {
+   "ref": 0.08163788097713835,
+   "model": 0.07613120724293196,
+   "err": -0.005506673734206394,
+   "score": 95.41110522149468,
+   "tol": 0.04
+  },
+  "lidtopL_above_pupil": {
+   "ref": 0.09454980177594571,
+   "model": 0.08407720792114631,
+   "err": -0.0104725938547994,
+   "score": 88.36378460577843,
+   "tol": 0.03
+  },
+  "lidtopR_above_pupil": {
+   "ref": 0.08129321018831036,
+   "model": 0.07566948712903168,
+   "err": -0.005623723059278676,
+   "score": 93.7514188230237,
+   "tol": 0.03
+  },
+  "mouthcornerL_below_eyes": {
+   "ref": 0.977466918399587,
+   "model": 0.9742759521296578,
+   "err": -0.0031909662699292074,
+   "score": 98.67043072086284,
+   "tol": 0.08
+  },
+  "mouthcornerR_below_eyes": {
+   "ref": 0.990117434865148,
+   "model": 0.97109175148924,
+   "err": -0.019025683375908042,
+   "score": 92.07263192670499,
+   "tol": 0.08
+  },
+  "mouth_tilt_deg": {
+   "ref": 0.879902108227462,
+   "model": -0.22320312444091844,
+   "err": -1.1031052326683803,
+   "score": 92.64596511554413,
+   "tol": 5.0
+  },
+  "nostrilL_width": {
+   "ref": 0.10204735122142294,
+   "model": 0.08881974178342063,
+   "err": -0.013227609438002316,
+   "score": 88.97699213499807,
+   "tol": 0.04
+  },
+  "nostrilR_width": {
+   "ref": 0.10204735122142294,
+   "model": 0.07190169572943575,
+   "err": -0.030145655491987194,
+   "score": 74.87862042334402,
+   "tol": 0.04
+  },
+  "nostril_distance": {
+   "ref": 0.3623758773006277,
+   "model": 0.36787025867520184,
+   "err": 0.005494381374574142,
+   "score": 97.71067442726078,
+   "tol": 0.08
+  }
+ },
+ "new_score": 91.16085513843147,
+ "not_measured": {
+  "browR": "model right brow covered by bangs (ref right brow partly covered), so height/thickness not scored",
+  "profile_needed": [
+   "nose_tip_projection",
+   "chin_projection",
+   "nasion depth / nasal bridge",
+   "forehead slope",
+   "lip protrusion (upper/lower)",
+   "ear position front-back",
+   "jaw angle (gonion) in profile",
+   "head depth"
+  ]
+ }
+}
