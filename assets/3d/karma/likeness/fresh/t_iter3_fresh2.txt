@@ -1,0 +1,20 @@
+roll deg ref -8.6 model -6.3 | IPD px ref 98.0 model 236.4
+landmark                     ref   model   err IPD   err %  score w
+hairline_above_eyes        1.074   0.973    -0.102     -9%     77 0.5
+eye_width                  0.497   0.506    +0.009     +2%     95 1.0
+eye_height                 0.133   0.161    +0.028    +21%     81 1.0
+nose_width                 0.648   0.613    -0.035     -5%     86 1.0
+nose_tip_below_eyes        0.642   0.696    +0.054     +8%     78 1.0
+nose_tip_projection          n/a     n/a  not measurable from frontal photo
+mouth_width                0.824   0.817    -0.006     -1%     98 1.5
+mouth_below_eyes           0.984   0.973    -0.011     -1%     95 1.0
+lip_height                 0.385   0.389    +0.003     +1%     98 1.0
+chin_below_eyes            1.720   1.722    +0.001     +0%    100 1.0
+chin_projection              n/a     n/a  not measurable from frontal photo
+jaw_width_mouth_lvl        2.018   2.007    -0.011     -1%     98 1.0
+cheek_width                2.243   2.157    -0.087     -4%     86 1.5
+ear_top_below_eyes        -0.176   0.083    +0.259   +147%     42 0.5
+ear_bottom_below_eyes      0.560   0.604    +0.044     +8%     90 0.5
+face_w_over_h              0.803   0.800    -0.002     -0%     99 1.5
+
+LIKENESS SCORE iter3_fresh2: 89.9%
