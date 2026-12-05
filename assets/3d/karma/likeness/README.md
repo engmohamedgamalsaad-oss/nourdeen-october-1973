@@ -1,7 +1,7 @@
 # أرشيف إعادة تشغيل قياس تطابق الوش — Karma B33b (جولة 0)
 
 أرشيف قابل لإعادة التشغيل لقياس نسبة تطابق وش موديل B33b مع الصورة المرجعية.
-النتيجة المنشورة للجولة 0: **63.0%** (`likeness_iter0_B33b_md5_7811eeb1.json`).
+النتائج المنشورة حسب الجولة: **63.0%** (iter0) ← **81.8%** (iter1) ← **84.6%** (iter2). نتيجة iter0 في `likeness_iter0_B33b_md5_7811eeb1.json`، وجدول الجولات الثلاثة في `tables_all.txt`. ملاحظة: ملف landmarks لـiter1 مش موجود في الأرشيف (مش متوفر من جولة القياس).
 
 ## التشغيل
 
@@ -36,6 +36,8 @@ python3 measure.py landmarks_iter0.json
 | `model_info.py` | فحص الموديل (parse للـGLB) |
 | `targets.json` | النقط المستهدفة |
 | `landmarks_iter0.json` | الإحداثيات المقاسة — جولة 0 |
+| `landmarks_iter2.json` | الإحداثيات المقاسة — جولة 2 (84.6%) |
+| `tables_all.txt` | جدول قياسات الجولات 0 و1 و2 |
 | `likeness_iter0_B33b_md5_7811eeb1.json` | نتيجة الجولة 0 |
 | `overlay_iter0_B33b_md5_7811eeb1.png` | تركيب الخطوط — جولة 0 |
 | `tex_front_nohair.png` | رندر التكستشر الأمامي بدون شعر |
