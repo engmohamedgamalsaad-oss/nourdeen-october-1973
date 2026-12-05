@@ -18,3 +18,5 @@ ear_bottom_below_eyes      0.560   0.604    +0.044     +8%     90 0.5
 face_w_over_h              0.803   0.803    +0.000     +0%    100 1.5
 
 LIKENESS SCORE S4_seams: 86.4%
+
+NOTE: scores in the table are rounded to integers. Total computed from unrounded scores = 86.445 (86.4). Seam strength: round0 4.38 / iter2 20.23 / iter3 5.15.

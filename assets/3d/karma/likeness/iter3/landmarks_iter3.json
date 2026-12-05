@@ -78,7 +78,7 @@
   "notes": "hairline is covered by bangs (estimate, low confidence, weight 0.5). Left ear hidden by hair: only right ear measured. nose tip projection and chin projection NOT measurable from a frontal photo."
  },
  "model": {
-  "source": "tex2_front_nohair.png (iter2: avatar projected onto prim1 patch + face region of prim0). Same frame. Annotated by eye on 1.3x grid crop (x0=200,y0=250). Ears unchanged (geometry).",
+  "source": "iter3 render (render_front_iter3.png, ortho front, prims 0,1,2,4,5, textured). 14 of the 16 points are copied verbatim from iter2 (landmarks_iter2). Only jawL and jawR are derived from the iter3 render by gon.py.",
   "pupilL": [
    388,
    586
@@ -151,7 +151,7 @@
   ],
   "ear_top_px_y": 595,
   "ear_bottom_px_y": 720,
-  "notes": "ears = geometry of prims 4/5 (y range 1.418-1.493 -> px y), they sit outside the face edge. Face is a texture projection (karma_face_b7proj) painted from the generated grok image; mouth/nose/eyes are texture, not geometry."
+  "notes": "Points were hand-annotated on the iter2 render and NOT re-annotated; pixel diff around each vs iter3 was checked (<=1.1 except eyeR_outer 3.8 = speckles removed, cheekL/cheekR 11-15 = edge feathering, not moved). jawL/jawR by gon.py on the iter3 render."
  },
  "methods": {
   "pupilL": "measured (by eye, unchanged from iter2; pixel diff <=1.0 vs iter2)",
@@ -180,5 +180,31 @@
   "jaw_ref": "ref jawL/jawR remain hand-annotated; ref right jaw is hidden by hair. gon.py on ref gives left 298 (hand 302.7).",
   "round0": "B33b original jaw by gon.py: 313 / 753 (no landmarks file for round 0, no score)",
   "round1": "not available (GLB lost)"
- }
+ },
+ "copied_verbatim_from_iter2": [
+  "pupilL",
+  "pupilR",
+  "eyeL_outer",
+  "eyeL_inner",
+  "eyeR_inner",
+  "eyeR_outer",
+  "eye_height_px",
+  "nose_width_px",
+  "nose_tip",
+  "mouthL",
+  "mouthR",
+  "lip_top",
+  "lip_bottom",
+  "chin",
+  "cheekL",
+  "cheekR",
+  "hairline",
+  "ear_top_px_y",
+  "ear_bottom_px_y"
+ ],
+ "derived_from_iter3_render": [
+  "jawL",
+  "jawR"
+ ],
+ "_correction": "v2: source field fixed, verbatim-copy field added."
 }
