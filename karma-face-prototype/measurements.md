@@ -223,3 +223,129 @@ for depth, and its face height (190) agrees with the front (196) to 3%.
   0.0168 m visible iris (matches v2's IRIS_R); the lip contour was NOT
   used for the neutral mesh (the photo smiles — open mouth); the jaw
   oval above the cheek (temples) is not landmark-constrained (hair).
+
+---
+
+# v4 — normals/UV + measurement iteration (2026-12-05)
+
+Governing decisions: **#727** (owner via Insta 5, 2026-12-05 06:01Z) —
+likeness by MEASUREMENTS and TOPOLOGY ONLY, no manual sculpting; bar is
+100% match to the reference photo; Insta 5 renders/compares in Blender
+and sends corrections as numbers/images; hair STOPPED until likeness is
+right. **#722** (Claude-2's ordered list, written on the OLD Nov 25
+model) applied to v3's measured landmarks — do NOT revert to the old
+model. **#730** (Insta 5, 06:05Z) — comparisons must use the SAME CAMERA
+as the reference photo, front and side. Generator: `build_head_v4.py`
+(derived from `build_head_v3.py` by `/tmp/make_v4.py`; v3 file kept
+intact). Verifier: `verify_v4.py` (v3 checks + NORMAL/TEXCOORD_0 on
+every mesh, Lips morph, neck, ears, iris).
+
+## Reconciliation rule (measurements win)
+
+Where a #722 item contradicts a measured number, the measurement wins
+and the item is applied only in the aspect that does not contradict it
+(shape/softness, not position/width). Every deviation is recorded below
+and flagged for Insta 5 to correct with numbers.
+
+## #722 items — current vs target
+
+| #722 item | Landmark fact | v4 change | v4 measured |
+|---|---|---|---|
+| Face SHORTER + WIDER (cheeks, soft jaw, round chin) | Face w/h **0.850** (measured) — wider/shorter would contradict it | Ratio NOT changed. Applied as shape: cheek dz 0.007→0.009, dx 0.003→0.004 (fuller); chin-underside flatten 0.5→0.65 (softer); chin bump 0.003→0.004, sigma 0.010→0.012 (rounder) | w/h **0.850** (target 0.850); cheek 0.0787 (0.0787); jaw 0.0753 (0.0747); chin-side 0.0711 (0.0698, +1.3 mm — the rounder chin kept it slightly wide; same as v3) |
+| Eyes BIGGER + MORE OPEN (dark brown iris + shine) | Eye width 0.0314, centres ±0.0354, eye height/width ~0.40 (smiling photo) | Centres/width unchanged. Eyeball 0.019→0.018, centre z 0.077→0.075 (less proud in 3/4 view). Iris Ø 0.0168→**0.0176 (+4.8% — deliberate deviation, flagged)**. Lid rims 0.30/−0.40→0.34/−0.44 (more open). Catchlight discs added (r 0.0022, upper-inner, white) | Iris Ø **0.0176**; lid slit 0.0156 m (shell rims) vs measured smiling-eye 0.0126 — the neutral eye is more open than the smiling photo; flagged |
+| Nose SMALLER, SHORTER, round tip | Tip only 3.9 mm in front of forehead; nostrils ±0.0195, wings ±0.0235 | Bridge 0.008→0.005, tip 0.018→0.016, tip sigma 0.010→0.012 (rounder). Nostrils/wings unchanged (measured). TPS pin keeps the measured tip depth | Tip z 0.1028 vs forehead 0.0984 = **+4.4 mm** (target 3.9 mm; v3 was 4.1 mm — 0.3 mm regression from the rounder tip, noted) |
+| VISIBLE ears | Ear centre depth z −0.037 (side profile); cheek half-width 0.0787 | x 0.076→0.082, size (0.008, 0.022, 0.012)→(0.009, 0.024, 0.013); z unchanged (measured) | Outer edge **0.0911** > cheek 0.0787 — visible from the front ✓ |
+
+## Normals + UV (the point of v4)
+
+- **NORMAL**: smooth, computed from geometry (trimesh vertex normals,
+  area-weighted). Every mesh carries it on read-back; all unit-length.
+  Two fixes needed: lid shells had orphan vertices with zero normals
+  (partial icosphere) — unused vertices are now dropped at build time;
+  the double-sided teeth patch cancels averaged normals to ~0 — its
+  normals are taken from the single-sided mesh first (negated: this
+  winding gives −Z, the front is +Z) and assigned.
+- **TEXCOORD_0**: head grid — cylindrical/spherical from the grid
+  parameters (u = theta 0..1 around, v = phi 0 crown..1 chin); sphere-like
+  parts — spherical about their own centre; teeth — planar from x/y
+  extents; brow/lip ribbons — u along, v across; neck — cylindrical
+  (u around, v along). All in [0,1] on read-back.
+- **Known seam**: every spherical/cylindrical map has one u-wrap seam
+  (a column of quads interpolating u 1→0) — at the back of the head for
+  the head grid, and equivalent seams on the helper meshes. Duplicating
+  the seam column is left for the texturing pass; the maps are ready for
+  rig/skin work, not finished unwraps.
+- Verified by `verify_v4.py` on the reloaded GLB **and** `.gltf`:
+  NORMAL + TEXCOORD_0 present on all 21 meshes, counts match POSITION.
+
+## Neck (new)
+
+Simple tapered stub, separate mesh, skin material — the head mesh is
+untouched. y 0.020 (r 0.020, inside the chin outline) → −0.050
+(r 0.023), 96 tris. Gives the rig something to join to. Visible seam
+where it exits the chin underside (the head bottom is closed; the stub
+passes through it) — cosmetic, noted.
+
+## Lips (new, separate mesh)
+
+Pink lip ribbons (upper + lower) hugging the surface, separate mesh
+`Lips` (200 verts / 392 tris), soft-pink material (0.85, 0.58, 0.52) —
+cleanly separable from the skin. Upper ribbon MOUTH_Y+0.009, half-width
+0.0032; lower MOUTH_Y−0.008, half-width 0.0035; the groove line stays
+visible between them in neutral. Carries its own `Smile` morph target
+(sampled from the same smile field, symmetry 0.000 mm) so it tracks the
+mouth when smiled. First attempt (wide ribbons, full field incl. the
+mouth-floor recess) was viewed and rejected: solid red block hiding the
+groove, dragged into the mouth in smile — the recess term is now
+excluded from the lips' delta (`smile_delta_fn(recess=False)`).
+
+## Camera matching (#730) — how the v4 comparisons were made
+
+- **Projection**: orthographic (`ax.set_proj_type('ortho')`). The
+  reference is a full-body photo from a few metres away — near-ortho
+  with only mild perspective. Matplotlib's default perspective
+  (focal_length 1.0) exaggerates the nose. Remaining difference: the
+  photo keeps a small amount of true perspective (nose slightly larger);
+  the focal length of the original shot is unknown.
+- **Angle/level**: eye level (elev 0; v3 used elev 5), front azim 90
+  dead-on, left profile azim 180 (nose points left, as in the reference
+  side view). Box aspect set from the axis-limit ranges so 1 m = the
+  same pixels on every axis (v3's fixed (1,1,1.15) stretched the head
+  ~7% vertically).
+- **Framing**: the SAME face-region frame on both sides, in the same
+  units — front x = face centre ±110 landmark units, y = hairline−18u
+  .. chin+2u; side x = nose-tip−28u .. hair-back+16u (ref crop
+  340..660), y = hairline−18u .. chin+2u. Both panels scaled to the
+  same px-per-unit (`panel_from_frame`), not normalised per side by
+  bounding box (v3's `fit_panel` did that, and its front crop was
+  asymmetric — 15u margin left, 43u right — while its side crop
+  y 20..320 included ~95u of hair the bald render cannot fill).
+- **Head tilt**: the reference front head is tilted (pupil line −7.62°,
+  `landmark_frame_v3.json`). The mesh is built upright (de-rotated
+  frame); the front comparison rotates the render panel +7.62° CCW so
+  the pupil lines coincide. Measured after the fact: render pupil line
+  7.3° vs reference 7.57° (MediaPipe iris centroids) — tilt matches.
+- **Clipping**: matplotlib 3D does NOT clip to the axis limits — the
+  first v4 comparison still showed the crown + neck and the face 30%
+  too small. The faceframe renders now clip triangles to the frame
+  (Sutherland–Hodgman in `render()`, `clip=` planes) and exclude the
+  neck (below the frame by definition).
+- **Remaining framing differences**: (1) true perspective in the photo
+  (above); (2) the chin silhouette bottom sits ~4 mm above the frame
+  bottom, so the render face is ~2% larger than the frame assumes —
+  visible alignment of eyes/mouth/chin was checked and is good;
+  (3) front and side photos use slightly different unit scales
+  (0.000942 vs 0.000974 m/u, ~3% — the two photos' face heights differ
+  by that much); (4) the side render is anchored by the nose tip
+  (28u in from the frame edge) so the profile does not drift.
+
+## v4 measured summary (from the reloaded GLB, verify_v4.py)
+
+Total **15,946 tris** (v3: 15,334; +612: Lips 392, Neck 96,
+IrisShine 2×80, lids −36 from the tighter rims). Head watertight,
+volume 0.004094 m³, outward winding. Smile morph on Head (asymmetry
+0.005 mm) and on Lips (0.000 mm). Deterministic: re-running
+`build_head_v4.py` reproduces the GLB sha256
+b76079196e3ebc594caa310c38e73290975ecff17d423daa03adcfd009348d4b.
+Teeth hidden in neutral (0.0800 vs floor 0.0830), proud in smile
+(vs floor 0.0764). Ratios unchanged from v3 (see table above).
