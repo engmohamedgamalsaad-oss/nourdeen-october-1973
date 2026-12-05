@@ -2,15 +2,17 @@
 
 Test-only build for the site hookup. Not merged, not deployed.
 
-Three builds, same body:
+Four builds, same body:
 
 | file | bytes | md5 | triangles |
 | --- | --- | --- | --- |
 | `iter3_hair_cards.glb` | 1,783,184 | `c22be5baaa8c276788c853ffda2f7128` | 12,348 |
 | `iter3_hair_cards_bodyfix.glb` (current, loader points here) | 1,781,780 | `d78161b780e15669b8f6f49856ac38b2` | 12,114 |
-| `iter3_hair_round2.glb` (current, loader points here) | 1,847,480 | `82b803845a28c96c315529be7376d39b` | 13,344 |
+| `iter3_hair_round2.glb` | 1,847,480 | `82b803845a28c96c315529be7376d39b` | 13,344 |
+| `iter3_hair_round3.glb` (current, loader points here) | 1,847,520 | `b637e1d1125dae5bd54a85799b679d47` | 13,344 |
 
-round2 raises the front parting above the eyebrows so the eyes are clear, replaces the 81 wide hair cards
+round3 lowers the front parting to the brow line, darkens the cap so the forehead gap closes, and gives the side and
+back strands four length levels. round2 raises the front parting above the eyebrows so the eyes are clear, replaces the 81 wide hair cards
 with 192 narrower ones, and shortens the side strands (hair 7,200 = cap 1,056 + cards 6,144). The bodyfix build drops the old hair-strand triangles that were still indexed in the body (2,907 instead of 3,141
 on the body's first primitive, 234 triangles fewer overall) and re-maps UVs on 49 body islands. The hair is unchanged
 (cap 1,056 + cards 4,860). Breakdown below is the same for both:
