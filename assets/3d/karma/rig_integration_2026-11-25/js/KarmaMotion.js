@@ -19,7 +19,7 @@ export class KarmaMotion extends Base {
 
   // ---------- public API ----------
   idle() { return this.stand(); }
-  runTo(cardId, { side = 'left', along = 0.5 } = {}) { return this._nav({ name: 'walk', run: true, cardId, side, along }); }
+  runTo(cardId, { side = 'left', along = 0.5, speedK = 1 } = {}) { return this._nav({ name: 'walk', run: true, cardId, side, along, speedK }); } /* speedK: entry-only pace multiplier (stage passes it for the first desktop entry); normal routing never sets it */
   _enter(cmd, ...r) { const o = super._enter(cmd, ...r); if (cmd && cmd.name === 'walk' && cmd.point && this.anchor) this.anchor.point = cmd.point; return o; }
   /** Walk to a free point (feet at x,y, canvas CSS px), detouring around cards; used for the resting spot when no card is in view (phone entry at scroll 0). */
   walkToPoint(x, y, { run = false } = {}) { return this._nav({ name: 'walk', run, cardId: undefined, side: 'free', along: 0.5, point: { x, y } }); }
@@ -105,7 +105,7 @@ export class KarmaMotion extends Base {
   _updWalk(dt, T, s) {
     const wp = this._detourWp(s);
     if (s._noRoute && this.state === s) { this._yawTarget = 0; this._finish(s, false, 'no-route'); this._next(); this._poseIdle(T); return 0; }
-    const pre = this.pos.clone(), k = s.run ? 2.3 : 1;
+    const pre = this.pos.clone(), k = (s.run ? 2.3 : 1) * (s.speedK || 1);
     const f = this._updWalkPose(dt, T, s);
     if (wp && this.state === s) {
       const dx = wp.x - pre.x, dy = wp.y - pre.y, dist = Math.hypot(dx, dy) || 1, step = Math.min(1.05 * this.charH * dt * k, dist);
@@ -116,7 +116,7 @@ export class KarmaMotion extends Base {
   }
   _updWalkPose(dt, T, s) {
     if (!s.run) return super._updWalk(dt, T, s);
-    const f = super._updWalk(dt * 2.3, T, s);
+    const f = super._updWalk(dt * 2.3 * (s.speedK || 1), T, s);
     const g = this.gait, sw = Math.sin(g);
     if (T.UpperLeg_L) {
       for (const k of ['UpperLeg_L', 'UpperLeg_R']) T[k] = [T[k][0] * 1.25, 0, 0];
