@@ -262,6 +262,142 @@ Regenerate the text forms after any rebuild:
 intact, `head.glb.b64` round-trips byte-exact, all PNG `.b64`
 round-trips OK).
 
+## v4 — normals/UV + measurement iteration (2026-12-05)
+
+Governing decisions: **#727** (likeness by measurements + topology
+only, NO sculpting; Insta 5 renders/compares in Blender, sends
+corrections as numbers/images; hair stopped) and **#730** (comparisons
+from the SAME CAMERA as the reference, front + side). Generator:
+`build_head_v4.py` (from `build_head_v3.py` via `/tmp/make_v4.py`;
+v3 kept intact). Verifier: `verify_v4.py`. Full numbers:
+`measurements.md` (v4 section).
+
+### (a) What changed vs v3 — and why
+
+- **NORMAL + TEXCOORD_0 on EVERY mesh** (21 meshes, verified on
+  read-back of the GLB and the `.gltf`). Normals are smooth, computed
+  from geometry; UV is spherical/cylindrical — head grid from
+  (theta, phi), sphere-like parts spherical about their centre, teeth
+  planar, brow/lip ribbons u-along/v-across, neck cylindrical. One
+  u-wrap seam at the back (duplicating the seam column is left for the
+  texturing pass). Two fixes: lid shells dropped their orphan vertices
+  (zero-length normals), and the double-sided teeth patch takes its
+  normals from the single-sided mesh (negated — this winding gives −Z).
+  Normals+UVs had to exist before rig/site work — that is the point of
+  this version. No skin materials/textures, no animation (Insta 5's
+  rig work — the mesh is ready for her, not rigged here).
+- **Measurement iteration per Claude-2 #722, inside the v3 landmark
+  frame** (measurements win on any conflict — see `measurements.md` v4
+  for the reconciliation table): cheeks fuller, chin rounder/softer,
+  eyeballs smaller (0.019→0.018) and deeper-set (z 0.077→0.075), iris
+  larger (Ø 0.0168→0.0176, +4.8% deliberate deviation, flagged), lids
+  more open (slit 0.0156 vs measured smiling-eye 0.0126, flagged),
+  catchlight discs on the irises, nose bridge/tip smaller and rounder
+  (measured tip depth kept: +4.4 mm vs forehead, target 3.9 mm),
+  ears moved out (x 0.076→0.082) so they show past the cheeks
+  (outer edge 0.0911 > cheek 0.0787). Face ratios unchanged:
+  width/height 0.850, cheek 0.0787, jaw 0.0753.
+- **NEW parts: Lips + Neck.** Lips are a separate soft-pink mesh
+  (200 verts / 392 tris) hugging the surface, with its own `Smile`
+  morph target (symmetry 0.000 mm) so it tracks the mouth — the first
+  wide-ribbon attempt was viewed and rejected (solid red block, dragged
+  into the mouth), the ribbons are now narrow with the groove visible
+  between them. Neck is a simple tapered stub (y 0.020→−0.050,
+  r 0.020→0.023, 96 tris), separate mesh, head untouched.
+- **Total: 15,946 triangles** (v3: 15,334) — still far below the 60,000
+  mobile budget. Morph target still named exactly **`Smile`** on `Head`
+  (asymmetry 0.005 mm) and now also on `Lips`. Head watertight,
+  volume 0.004094 m³, outward winding. Teeth hidden in neutral, proud
+  in smile (verified numerically). Deterministic: re-running
+  `build_head_v4.py` reproduces the GLB sha256
+  `b76079196e3ebc594caa310c38e73290975ecff17d423daa03adcfd009348d4b`.
+- **Camera-matched comparisons (#730):** orthographic projection, eye
+  level, front azim 90 / left profile azim 180, the SAME face-region
+  frame as the reference crops on both sides, same px-per-unit, head
+  tilt matched (+7.62° CCW; measured render pupil line 7.3° vs
+  reference 7.57°). Triangles are clipped to the frame (matplotlib 3D
+  does not clip to axis limits — the first v4 comparison still showed
+  the crown + neck and the face 30% too small). Remaining framing
+  differences: slight true perspective in the photo (focal length
+  unknown), ~2% scale error from the chin silhouette, ~3% front/side
+  unit-scale difference between the two photos.
+
+### (b) Triangle counts (v4, verified from the reloaded GLB)
+
+| Part | Tris |
+|---|---:|
+| Head | 9,856 |
+| EyeL / EyeR | 1,280 each |
+| IrisL / IrisR | 320 each |
+| IrisShineL / IrisShineR | 80 each |
+| LidUpperL / LidUpperR | 163 each |
+| LidLowerL / LidLowerR | 106 each |
+| BrowL / BrowR | 196 each |
+| EarL / EarR | 320 each |
+| NostrilL / NostrilR | 80 each |
+| Lips | 392 |
+| Teeth | 192 |
+| MouthInterior | 320 |
+| Neck | 96 |
+| **Total** | **15,946** |
+
+### (c) Honest list of remaining differences (render vs reference)
+
+Checked against `renders/v4-comparison-{neutral,smile}-front.png`,
+`v4-comparison-side.png`, `v4-neutral/smile-three-quarter.png` and the
+wireframes. **No likeness claim — likeness is Mohamed's alone to judge.**
+
+- **Still a generic stylized child face, not Karma.** The outline and
+  feature positions match the measured landmarks at the same camera and
+  scale, but the specific shapes (eye shape, nose shape, lip shape)
+  are parametric approximations. It does not look like the reference
+  child.
+- **Eyes:** bigger iris + catchlight now, but still round white balls
+  with a disc iris; the reference eyes are almond-shaped with a visible
+  upper-lid crease and lashes. The eyeball still bulges slightly from
+  the side view, and the far eye reads oddly from three-quarter.
+  No crease, no lashes (needs sculpted topology / hand-placed curves).
+- **Nose:** flatter and rounder now, but from the front it still reads
+  as two dark dots with almost no visible bridge or tip; from the side
+  the tip barely protrudes. The reference nose has a defined tip and
+  nostril wings.
+- **Lips:** pink now and the smile shows teeth between them, but the
+  ribbons are still flat strips — no Cupid's bow, no lip volume, and the
+  upper lip's top edge reads as a straight line. In three-quarter the
+  lower lip looks a little thick.
+- **Teeth:** a single curved white band, no individual teeth; it reads
+  grey in the renders (shading), not white.
+- **Brows:** arched strips sitting on the surface now (per-edge z
+  sampling fixed the v3 float), but still flat strips, not soft hairy
+  arches.
+- **Skin:** one flat colour; no blush, no shading, no lip colour
+  variation. No textures by design.
+- **No hair** (stopped until likeness is right) — the bald head still
+  reads as a tall egg; the reference face is framed by hair.
+- **Ears:** visible now, but flat oval shells with no inner-ear shape;
+  from three-quarter the ear sticks out like a handle.
+- **Neck:** the stub reads as a tube; the chin→neck transition has a
+  visible step from the old chin-underside flattening.
+- **Side view:** the mouth recess still reads as a small notch; the lips
+  show edge-on as small pink tabs.
+- **Faint horizontal banding** across the forehead at brow height in
+  three-quarter (ring-density / flatten-mask edge) — subtle, to check.
+
+### (d) How to view / decode (v4)
+
+Same as v3, with v4 files: `head.gltf` (self-contained, `Smile` morph
+on Head + Lips, NORMAL + TEXCOORD_0 on every mesh), `head.glb` via
+`base64 -d head.glb.b64 > head.glb`, renders via
+`base64 -d renders/v4-*.png.b64 > renders/v4-*.png`. Regenerate with
+`python3 build_head_v4.py` (needs numpy, scipy, trimesh, pygltflib,
+matplotlib, Pillow; the venv at `~/workspace/karma-face-proto/.venv/bin/python`
+has them). Verify with `python3 verify_v4.py head.glb` and
+`python3 verify_v4.py head.gltf`. Regenerate the text forms after any
+rebuild: `python3 convert_to_text.py` (verified: `.gltf` reloads with
+both morphs intact, `head.glb.b64` round-trips byte-exact, all PNG
+`.b64` round-trips OK, including the 16 new v4 renders + 3 faceframe
+intermediates).
+
 ## What this is
 
 A head-only prototype built **from scratch** (Custom Topology): a UV-grid head
@@ -280,6 +416,8 @@ textures or projection. Solid colours only. Free tools only
 | `review-notes.md` | Review of the previous attempts (Q, ICT FaceKit, MakeHuman V, AD) and the design decisions taken from their failures. |
 | `build_head.py` | The v2 generator script (kept intact). |
 | `build_head_v3.py` | The v3 generator script (reproducible: run it to rebuild everything). Built from `build_head.py` by `patch_to_v3.py`. |
+| `build_head_v4.py` | The v4 generator script (reproducible: run it to rebuild everything). Derived from `build_head_v3.py` by `/tmp/make_v4.py` (kept outside the repo); v3 file kept intact. Normals + UV on every mesh, #722 measurement iteration, Lips + Neck, camera-matched renders. |
+| `verify_v4.py` | Independent verifier for v4: v3 checks + NORMAL/TEXCOORD_0 on every mesh, Lips morph + symmetry, Neck, ears, iris. Run on `head.glb` and on `head.gltf`. |
 | `patch_to_v3.py` | The patch that turns `build_head.py` into `build_head_v3.py` (asserts every replacement). |
 | `tps_deform_v3_snippet.py` | The thin-plate-spline landmark deform, inserted into the v3 generator. |
 | `extract_landmarks_v3.py` | Runs MediaPipe Face Landmarker locally on the reference face crop → `landmarks_v3.json`. |
@@ -301,39 +439,50 @@ textures or projection. Solid colours only. Free tools only
 | `renders/v3-wireframe-{front,three-quarter}.png` | v3 wireframes. |
 | `renders/v3-comparison-{smile,neutral}-front.png` | Reference face crop vs v3 render. |
 | `renders/v3-comparison-side.png` | Reference side profile vs v3 left-profile render. |
+| `renders/v4-*.png` | v4 renders (see `.b64`): `v4-{neutral,smile}-{front,side,side-left,three-quarter}.png`, `v4-{neutral,smile}-{front,side-left}-faceframe.png` (clipped intermediates for the comparisons), `v4-wireframe-{front,three-quarter}.png`, `v4-comparison-{smile,neutral}-front.png`, `v4-comparison-side.png`. |
 
 Why `.b64` / embedded `.gltf`: the GitHub connector used here pushes text
 files only and rejects binary content, so binary outputs are stored as
 base64 text. The `.gltf` is the directly usable model; the `.b64` files are
 byte-exact recoveries of the `.glb` and the PNG renders.
 
-## The model (v3 — current)
+## The model (v4 — current)
 
 - **Head**: UV grid, 56 rings × 88 columns, 4,930 verts / 9,856 tris.
   Watertight, outward winding (signed volume positive). Landmark-fitted
   proportions (see v3 section above): face width/height 0.850, eyes
-  ±0.0354 at y = 0.1128, mouth line y = 0.047, nose tip 4.1 mm in front
+  ±0.0354 at y = 0.1128, mouth line y = 0.047, nose tip 4.4 mm in front
   of the forehead, chin narrowing fast below the mouth per the measured
   oval profile, TPS-deformed to the eye contours / jaw oval / nose /
   side-profile depth with the back of the head held fixed.
-- **Eyes**: separate eyeballs (white) + iris discs (dark brown), set deep in
-  the sockets, with upper/lower eyelid shells and arched brow strips.
-  **Nose**: wider than v2, with nostril depressions + dark nostril discs
-  at ±0.0140.
-  **Ears**: simple scaled shells at (±0.076, 0.105, −0.037) (from the side
-  profile). **Teeth**: white upper-teeth band,
-  visible only when smiling. **MouthInterior**: dark shape just behind the
-  lips, visible only through the open smile.
-- **Morph target `Smile`** (on `Head`): mouth corners up/out (wide,
-  symmetric), cheeks lift, upper lip rises, lower lip drops, mouth groove
-  opens. Max displacement ≈ 12.9 mm (y). Symmetry verified on the stored
-  GLB delta (worst 0.007 mm).
-- **Total: 15,334 triangles** (Head 9,856 + eyes/irises/lids/brows/ears/
-  nostrils/teeth/mouth 5,478) — far below the 60,000-triangle mobile budget.
+- **Eyes**: separate eyeballs (white, smaller/deeper than v3) + iris
+  discs (dark brown, Ø 0.0176) with white catchlight dots, more-open
+  upper/lower eyelid shells, arched brow strips. **Nose**: wider than
+  v2, smaller/rounder tip than v3, with nostril depressions + dark
+  nostril discs at ±0.0140.
+  **Ears**: simple scaled shells at (±0.082, 0.105, −0.037), visible
+  past the cheek line. **Teeth**: white upper-teeth band,
+  visible only when smiling. **MouthInterior**: dark shape just behind
+  the lips, visible only through the open smile. **Lips**: separate
+  soft-pink ribbons (own `Smile` morph). **Neck**: tapered stub
+  (y 0.020→−0.050).
+- **Morph target `Smile`** (on `Head` and on `Lips`): mouth corners
+  up/out (wide, symmetric), cheeks lift, upper lip rises, lower lip
+  drops, mouth groove opens. Max displacement ≈ 12.9 mm (y). Symmetry
+  verified on the stored GLB deltas (Head worst 0.005 mm, Lips 0.000 mm).
+- **Total: 15,946 triangles** (Head 9,856 + eyes/irises/shine/lids/
+  brows/ears/nostrils/lips/teeth/mouth/neck 6,090) — far below the
+  60,000-triangle mobile budget.
 - **Scale**: crown at y=0.24 m, chin underside at y≈0.009 m (head height
   0.231 m). Prototype scale only; match to the body/contract scale later.
-- **Materials**: solid base colours only (skin / eye white / iris / brow /
-  nostril / teeth / mouth interior). No textures.
+- **Materials**: solid base colours only (skin / eye white / iris /
+  brow / nostril / lips / teeth / mouth interior). No textures.
+- **Normals + UV**: smooth NORMAL + TEXCOORD_0 on every mesh (see v4
+  section above).
+
+v3 numbers (superseded): 15,334 triangles, nose tip 4.1 mm in front of
+the forehead, ears at ±0.076, iris Ø 0.0168, no lips/neck/catchlight,
+no normals/UV.
 
 v2 numbers (superseded): 14,016 triangles in v1; v2 15,334 triangles,
 eyes at y=0.107, mouth at y=0.038, eye centres ±0.0397, face width/height
@@ -373,6 +522,50 @@ at y=0.022, morph max ≈ 8.9 mm, morph asymmetry 0.056 mm.
 - The v3 build was rebuilt after a snippet change (`.npy` fallback)
   and re-verified with identical numbers before committing.
 
+## What was tested (verified, v4)
+
+- GLB loads in trimesh and pygltflib; morph target `Smile` present on
+  read-back on `Head` (`targets: [{'POSITION': 60}]`, extras
+  `targetNames: ['Smile']`) and on `Lips` (`[{'POSITION': 61}]`);
+  triangle count 15,946 (verified from the reloaded GLB **and** the
+  reloaded `.gltf`, by `verify_v4.py`, not just the build log); head
+  watertight; winding outward; head volume 0.004094 m³.
+- **NORMAL + TEXCOORD_0 on all 21 meshes** (read-back, `verify_v4.py`):
+  present on every mesh, counts match POSITION, all normals
+  unit-length, all UVs in [0,1]. Lid shells needed orphan-vertex
+  removal; teeth needed single-sided normals (both found by the
+  verifier, fixed, re-verified).
+- Smile symmetry verified numerically on the stored GLB morph deltas
+  (nearest-mirror check: Head worst asymmetry **0.005 mm** over 4,930
+  vertices; Lips **0.000 mm** over 200 vertices). TPS deform symmetry
+  0.034 mm; neutral mesh mirror asymmetry 0.014 mm.
+- Measured ratios from the reloaded GLB match the landmark targets:
+  face width/height 0.850 (target 0.850), cheek half-width 0.0787
+  (target 0.0787), jaw half-width 0.0753 (target 0.0747), jaw/cheek
+  0.958 (target 0.949), eye centroids ±0.0354 at y = 0.1128 (exact),
+  nose tip 4.4 mm in front of the forehead (target 3.9 mm — see v4
+  section), ears visible (outer edge 0.0911 > cheek 0.0787), iris
+  Ø 0.0176.
+- Teeth hidden in neutral, proud in smile — verified numerically
+  (teeth front z 0.0800 m vs neutral floor 0.0830 m vs smile floor
+  0.0764 m) and visually (neutral render shows no teeth/interior;
+  smile render shows the teeth band between the pink lips).
+- Renders inspected visually (front / side / left-profile /
+  three-quarter, neutral + smile, wireframes, and the three
+  camera-matched reference-vs-render comparisons): same-scale
+  alignment of eyes/nose/mouth/chin with the reference, fuller cheeks,
+  rounder chin, bigger iris + catchlight, visible ears, pink lips,
+  smooth wireframe with no TPS waviness or pinching. Two visual
+  rejections fixed in-build: the first lip ribbons (solid red block)
+  and the first comparisons (unclipped crown + neck, face 30% small).
+- Generator is deterministic: re-running `build_head_v4.py`
+  reproduces the GLB (same sha256
+  `b76079196e3ebc594caa310c38e73290975ecff17d423daa03adcfd009348d4b`).
+  `convert_to_text.py` verified: `.gltf` reloads with both morphs
+  intact, `head.glb.b64` round-trips byte-exact, all PNG `.b64`
+  round-trips OK (including the 16 new v4 renders + 3 faceframe
+  intermediates).
+
 ## What was tested (verified, v2)
 
 - GLB loads in trimesh and pygltflib; morph target `Smile` present on
@@ -407,7 +600,8 @@ at y=0.022, morph max ≈ 8.9 mm, morph asymmetry 0.056 mm.
   round (not almond) eye openings, disc irises. See v2 §(e)/(f).
 - **Nose is simple**: a small bump with two dark nostril dots; no real
   nostril openings or alar shape.
-- **No hair, no neck/body, no rig, no skin weights, no blink.** Blink already
+- **No hair, no body, no rig, no skin weights, no blink.** A simple neck
+  stub exists since v4 (separate mesh, 96 tris). Blink already
   exists on B33b; this prototype only proves neutral + smile.
 - **No real-device or Three.js test yet.** The GLB was verified by loading it
   in trimesh/pygltflib and by the renders, not in a browser or on a phone.
