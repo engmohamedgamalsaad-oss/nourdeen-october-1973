@@ -726,7 +726,7 @@ files only and rejects binary content, so binary outputs are stored as
 base64 text. The `.gltf` is the directly usable model; the `.b64` files are
 byte-exact recoveries of the `.glb` and the PNG renders.
 
-## The model (v6 — current)
+## The model (v7 — current)
 
 - **Head**: UV grid, 56 rings × 88 columns, 4,930 verts / 9,856 tris.
   Watertight, outward winding (signed volume positive). Landmark-fitted
@@ -753,12 +753,21 @@ byte-exact recoveries of the `.glb` and the PNG renders.
   dark shape just behind the lips, visible only through the open
   smile. **Lips**: separate soft-pink ribbons meeting at the mouth
   line with a 1 mm groove, Cupid's bow on the upper lip, painted
-  dark-rose lip line (`COLOR_0` on Lips), own `Smile` morph
-  (lip-specific field). **Neck**: tapered stub (y 0.020→−0.050).
-- **Morph target `Smile`** (on `Head` and on `Lips`): mouth corners
-  up/out (wide, symmetric), cheeks lift, upper lip rises, lower lip
-  drops, mouth groove opens. Max displacement ≈ 12.0 mm (y). Symmetry
-  verified on the stored GLB deltas (Head worst 0.005 mm, Lips 0.000 mm).
+  dark-rose lip line (`COLOR_0` on Lips). The v6 `Smile` morph on
+  Lips is RETIRED in v7 (removed) — the Smile lives on Head alone.
+  **Neck**: tapered stub (y 0.020→−0.050).
+- **Morph target `Smile`** (on `Head` ONLY, v7 — see
+  `build_smile_v7.py`): the v6 Head Smile field rebuilt with a
+  front mask (back of head and UV seam get exactly zero), wider
+  recess corner-exclusion ramp (0.700h–1.150h) so no mouth-corner
+  face flips, corners up/out (wide, symmetric), cheeks lift, upper
+  lip rises, lower lip drops, mouth groove opens. Max displacement
+  13.76 mm. Symmetry verified on the stored GLB deltas (worst
+  0.004 mm). The field is defined purely from the measured mouth
+  (location-based selection, no vertex indices, no fixed bbox —
+  it re-runs on any head GLB, including the v10m transfer target).
+  The nose/mouth rebuild is STOPPED (Insta 5 owns it on her track);
+  v7 changes no geometry, only the morph.
 - **Total: 12,048 triangles** (Head 9,856 + brows/ears/nostrils/lips/
   teeth/mouth/neck 2,192) — far below the 60,000-triangle mobile
   budget. (v5 was 15,946; the 10 eye meshes — 3,898 tris — are gone.)
@@ -959,6 +968,85 @@ at y=0.022, morph max ≈ 8.9 mm, morph asymmetry 0.056 mm.
   `convert_to_text.py` verified: `.gltf` reloads with both morphs +
   COLOR_0 intact, `head.glb.b64` round-trips byte-exact, all PNG
   `.b64` round-trips OK (including the 17 new v6 renders).
+
+## What was tested (verified, v7)
+
+- GLB loads in trimesh and pygltflib; morph target `Smile` present on
+  read-back on `Head` ONLY (`targets: [{'POSITION': 41}]`, extras
+  `targetNames: ['Smile']`); Lips has no targets (the v6 Smile-on-Lips
+  is retired); no morph target on any other mesh. Triangle count
+  12,048, geometry unchanged from v6 (verified from the reloaded GLB
+  **and** the reloaded `.gltf`, by `verify_smile_v7.py`, not just the
+  build log); head watertight; head volume 0.003905 -> 0.003907 m³.
+- **The v6 Head Smile was rebuilt, not just re-injected** (see
+  measurements.md v7): the v6 field moved the back of the head up to
+  14.02 mm and UV-seam verts up to 9.34 mm, and stretched front edges
+  up to 91.8%. The v7 field is front-masked (seam and back get exactly
+  zero), defined in units of the measured neutral mouth half-width h,
+  and selected by location, never by index — it re-runs on any head
+  GLB with one command (`python build_smile_v7.py --glb HEAD.glb
+  --out OUT.glb`).
+- **The first v7 field flipped a face and was fixed, not hidden:**
+  the first field (recess corner-exclusion ramp 0.815h–1.037h) flipped
+  real mouth-corner face 6842 (dot -0.009). Widening the ramp to
+  0.700h–1.150h fixed it with the recess amplitude unchanged. Final
+  field: 0 flipped real faces (min dot 0.678), max edge stretch 71.5%
+  (312 edges > 50%), min e1/e0 0.584, 0 real faces collapse to
+  degenerate (14 pre-existing slivers, unchanged), max |delta|
+  13.76 mm.
+- Smile symmetry verified numerically on the stored GLB morph deltas
+  (nearest-mirror check: worst asymmetry **0.004 mm** over 4,930
+  vertices). Stored delta == field recomputed from the reloaded
+  neutral geometry (max diff 0.0000 mm) — the morph is a pure function
+  of head-vertex positions, with no Lips dependence and no index
+  dependence.
+- Exact self-intersection test (grid-hash + Moeller-Trumbore):
+  neutral 69 pairs, smiled 74, new 5, **0 outside the pre-existing
+  zone** (all neutral pairs are centreline slivers, a v6 grid
+  artifact). Duplicate-vertex check (#839): 7 coincident pairs, max
+  delta spread 0.000000 mm, max growth 0.000 mm — all verts at one
+  position get the same displacement, so the surface cannot tear at
+  split-normal duplicates.
+- Merge simulation (#825): merged copy (Head + Lips verts, Lips delta
+  0, Smile = 1) — head part identical, 0 flipped head faces; lip
+  clearance neutral 30/200 inside-ish -> smiled 0/200.
+- **NORMAL on all 11 meshes; TEXCOORD_0 on all 11; COLOR_0 on Head +
+  Lips; no images/textures; Head material white; total 12,048 tris.**
+- Teeth hidden in neutral, proud in smile — verified numerically
+  (teeth front z 0.0798 m vs neutral floor 0.0828 m vs smile floor
+  0.0759 m) and visually (smile render shows a thin white teeth
+  strip between the pink lips; the static Lips ribbons bound the
+  opening, so the teeth show as a slit, not a full grin).
+- **Transfer rehearsal on v10m** (`head_v10m.glb`, 750,880 bytes,
+  commit e04de055 — reference only, never copied into this branch):
+  script runs clean (paint detector: mouth y 0.0465, h 0.0256; island
+  cut 0; max |delta| 13.09 mm; reload self-check PASS) and
+  `verify_smile_v7.py` on its output passes ALL checks, including
+  the duplicate-vertex check on the fragmented head (1,458 coincident
+  pairs, 1,151 exact-position duplicate groups, max delta spread
+  0.000000 mm, max growth 0.004 mm) and 0 flipped real faces
+  (min dot 0.631). The actual transfer is pending Insta 5 sending
+  the path + commit. Head-mesh numbers for the target: 16,944 tris /
+  9,666 verts (file total 22,200 / 12,752).
+- Renders inspected visually (front / side / left-profile /
+  three-quarter, neutral + smile, wireframes, and the three
+  camera-matched reference-vs-render comparisons): the smile reads
+  as a smile from the front (corners up, mouth opens, teeth strip
+  shows, cheeks lift) — a gentle smile, much subtler than the
+  reference's broad grin. No tearing visible in the wireframe.
+- **Framing (#837, #840, #841): the v7 Smile is a correct,
+  re-runnable morph for the future head — a basis, not a page
+  delivery.** The approved working version on the real page is B33b
+  (mobile 1.4 MB, 9,172 tris, walks, blinks); the new face
+  (v10m + hair v17m) does not fit onto it without re-skin on 55
+  joints + rebuilding the blink morphs + size matching — real work,
+  NOT now.
+- Builder is deterministic in the same sense as v6: re-running
+  `build_smile_v7.py` on the v6 head reproduces the GLB (sha256
+  `e9aae4883df7e09293ca8f92dc1f717affd6a14ec9aac9fcf763b23619945ce7`).
+  `convert_to_text.py` verified: `.gltf` reloads with the morph +
+  COLOR_0 intact, `head.glb.b64` round-trips byte-exact, all PNG
+  `.b64` round-trips OK (including the 18 new v7 renders).
 
 ## What was tested (verified, v2)
 

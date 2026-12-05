@@ -705,3 +705,361 @@ Checked against `renders/v6-comparison-{neutral,smile}-front.png`,
   reference face is framed by hair.
 - **Faint horizontal banding** across the forehead at brow height
   in three-quarter (as in v4/v5) — subtle, still there.
+
+## v7 — Smile on Head only (2026-12-05)
+
+v7 is NOT a new head: it is the v6 geometry with a rebuilt Smile
+morph on the Head mesh alone. The v6 Smile-on-Lips is retired
+(removed). The nose/mouth rebuild is STOPPED (Insta 5 owns it on
+her track, #826) — nothing in v7 rebuilds the nose or the mouth,
+and `build_head_v6.py` is untouched. The builder is the new script
+`build_smile_v7.py`; the verifier is `verify_smile_v7.py`. Both run
+on the reloaded GLB. **No likeness claim — likeness is Mohamed's
+alone to judge.**
+
+### Why the v6 Head Smile had to be rebuilt
+
+The v6 Head Smile delta is a pure function of head-vertex
+positions (no Lips dependence — merge-safe in kind), but it has
+three defects, all measured on the v6 neutral head:
+
+- **No front mask:** it moves back-of-head verts up to **14.02 mm**
+  and UV-seam verts (u < 0.02 or > 0.98, all at the back) up to
+  **9.34 mm** when smiling. A smile must not move the back of the
+  head, and must not touch the seam.
+- **Front edge stretch up to 91.8%** (3.36 → 6.44 mm) across
+  adjacent rings at y 0.038 → 0.0409 (lower-lip drop / upper-lip
+  rise gaussian flanks); 384 front edges > 50% stretch.
+- **Design corner overshoot:** the field at the exact design point
+  (±0.027, 0.047) gives delta ≈ (+7.3, +11.3, +2.0) mm — dy
+  overshoots the landmark corner lift (8.9 mm) because the
+  upper-lip rise term adds ~2.4 mm there. Same in v6; kept as-is
+  (a shape question, not a merge-safety one).
+
+No face-area shrink > 90%, no normal flips, watertight preserved,
+no new degenerate faces (14 pre-existing near-zero-area
+pole/centreline faces, areas ~1e-17–1e-10, unchanged by smiling).
+
+### The v7 field (all in units of the measured neutral mouth half-width h)
+
+`build_smile_v7.py` selects lip vertices BY LOCATION (a range
+around the mouth centre), never by index, and computes the
+displacement from the current shape (#831). It takes a head GLB
+path as input and produces the Smile morph from the geometry it
+finds there. No fixed bbox numbers anywhere in the script (#834):
+the bbox, the mouth, the eyes and the surface depth are all read
+from the mesh at runtime. The island cut comes first (scipy
+connected components; drop components whose centroid is > 3x the
+main shell's bounding-sphere radius from the main centroid).
+
+Mouth detectors, in order: (A) Lips mesh if present (centroid =
+centre, max |x| = half-width); (B) dark-rose lip-line COLOR_0
+verts on Head (tolerance 0.12, >= 20 verts); (C) eyes + frame
+ratios (eye_y - 0.809 x IPD, half = 0.3815 x IPD). Fails loudly
+if none fires. Mouth centre uses the MEAN (centroid), not the
+median — on v10f paint the median lands 2.6 mm high (0.0503 vs
+centroid 0.0477; band middle 0.0470) because lip-line verts are
+denser on the upper line.
+
+Field, in units of h (at h = 0.0270 m this reproduces the
+validated field exactly):
+
+- Mouth corners: gaussian sigma_x 0.593h / sigma_y 0.481h;
+  dx 0.270h, dy 0.330h, dz 0.074h (out, up, slightly forward).
+- Cheek lift: centre (±1.630h, mouth_y + 1.593h), sigma_x 0.889h /
+  sigma_y 0.815h; dx 0.074h, dy 0.222h, dz 0.074h.
+- Upper-lip rise: sigma_x 0.741h, centre mouth_y - 0.037h,
+  sigma_y 0.444h; dy 0.222h, dz 0.037h.
+- Lower-lip drop: sigma_x 0.667h, centre mouth_y - 0.593h,
+  sigma_y 0.481h; dy -0.148h, dz 0.037h.
+- Mouth recess (opens the groove so the teeth behind the neutral
+  floor become visible): amp 0.370h, sigma_y 0.481h, corner
+  exclusion smoothstep(|x|, 0.700h, 1.150h), lip-line exclusions
+  sigma 0.148h x 0.6.
+- Front mask: smoothstep(z, 0, 0.5 x z_mouth), z_mouth measured at
+  runtime (median z of front verts near the mouth centre).
+- Selection box (generous face region): |x| <= 4.0h,
+  |y - mouth_y| <= 1.5 x IPD (IPD = h / 0.3815). The first version
+  used 3.0h x 0.85 IPD and FAILED its own truncation check (4.75 mm
+  cut off — the cheek lift's flank reaches the eye line, ~3 mm
+  lift at the eyes is inherited v6 behaviour). The widened box
+  passes: truncation 0.073 mm (< 0.2 mm threshold, the build fails
+  otherwise).
+
+Design point: the field at (±0.027, 0.047) is (+7.48, +11.38,
++1.74) mm.
+
+### The first v7 field flipped a face — fixed, not hidden
+
+The FIRST v7 field (recess corner-exclusion ramp 0.815h–1.037h)
+flipped one real mouth-corner face (6842, neutral area 6.66 mm^2,
+dot -0.009; centroid (-0.0236, 0.0516, 0.0805)). Its three verts
+have dz -2.73, -4.14, +0.98 mm — a 5.1 mm spread across a 2.5 mm
+triangle: the ramp was too steep where it crossed the corner
+triangles. The verifier caught it (the in-memory test had shown
+min dot +0.009 — a zero margin — and the stored float32 delta
+flipped the sign). Variants tested on the v6 neutral head:
+
+| variant | face 6842 dot | min dot | max stretch | recess at centre |
+|---|---|---|---|---|
+| first field (0.370, ramp .815–1.037) | -0.010 | -0.010 | 81.9% | -1.64 mm |
+| A amp 0.25, ramp same | +0.427 | +0.427 | 68.9% | -0.29 mm |
+| **B amp 0.370, ramp 0.70–1.15 — LOCKED** | **+0.687** | **+0.678** | **71.5%** | **-1.64 mm** |
+| C amp 0.30, ramp 0.70–1.15 | +0.808 | +0.808 | 65.6% | -0.85 mm |
+| D amp 0.185, ramp same | +0.701 | +0.701 | 63.5% | +0.45 mm |
+| E amp 0.30, ramp 0.75–1.10 | +0.677 | +0.677 | 66.5% | -0.85 mm |
+| F amp 0.25, ramp 0.70–1.15 | +0.876 | +0.876 | 63.3% | -0.29 mm |
+
+B was chosen: it keeps the FULL mouth opening (recess -1.64 mm at
+the centre) with a real margin (min dot +0.678 — the failure
+threshold is 0). D was rejected on shape, not safety: its recess
+at the centre is +0.45 mm, i.e. the mouth floor bulges FORWARD
+when smiling. The wider-sigma variant from the earlier round was
+also rejected: it flipped the same face 6842.
+
+### verify_smile_v7.py results (reloaded GLB, 2026-12-05)
+
+`head.glb` sha256
+e9aae4883df7e09293ca8f92dc1f717affd6a14ec9aac9fcf763b23619945ce7
+(12,048 tris, 11 meshes). All checks PASS:
+
+- (a) Smile on Head exactly ["Smile"] (POSITION accessor 41); no
+  morph target on any other mesh; Lips targets [] (retired).
+- (b) Symmetry (nearest-mirror) worst **0.004 mm** (< 0.5 mm).
+- (c) Delta count == POSITION count (4,930); stored delta ==
+  field recomputed from the reloaded geometry, max diff 0.0000 mm
+  — the morph is a pure function of head-vertex positions, with
+  no Lips dependence and no index dependence.
+- (d) Max edge stretch **71.5%** (> 50%: 312 edges); min e1/e0
+  0.584; **0 flipped real faces** (min dot 0.678); 0 real faces
+  collapse to degenerate (newly-degenerate 0; degenerate 14 -> 14,
+  pre-existing pole slivers); Head watertight True -> True;
+  volume 0.003905 -> 0.003907 m^3.
+- (d) Duplicate-vertex check (#839): 7 coincident pairs within
+  0.05 mm (0 across components, 1 component, 0 exact-position
+  duplicate groups on v6); max delta spread inside a group
+  0.000000 mm; max growth 0.000 mm. Same displacement for all
+  verts at the same position, so the surface cannot tear at
+  split-normal duplicates.
+- (d) Self-intersection (exact grid-hash + Moeller-Trumbore):
+  neutral **69** pairs, smiled **74**, new 5, **0 outside the
+  pre-existing zone**. All 69 neutral pairs are at |x| <= 0.001 m
+  (centreline sliver zone, y 0.022–0.163, z 0.072–0.102) — a
+  pre-existing v6 grid artifact (near-duplicate centreline
+  vertices), not caused by the smile; v6's own stored smile adds
+  1 pair there too. The 5 new pairs are all at |x| <= 0.0003 m:
+  1 at the eye line (y 0.112, faces 3868/3873 — the same pair v6's
+  smile adds) + 4 at the nose base (y ~0.063, faces 6508/6509 x
+  6688/6689). Comparative rule, stated explicitly: PASS requires
+  no NEW pair OUTSIDE the zone spanned by the neutral pairs'
+  centroids (expanded by 5 mm). A morph cannot repair base-grid
+  topology; the transfer mesh (v10m) is expected to show 0/0 and
+  the verifier is re-run there. Sanity: delta x 3 gives 157 pairs,
+  so the test is not vacuous.
+- Merge simulation (#825): merged copy (Head + Lips verts, Lips
+  delta 0, Smile = 1) — head part identical to the unmerged
+  smiled head, 0 flipped head faces. Lip clearance (nearest-vertex
+  normal, coarse screen): neutral 30/200 lip verts inside-ish
+  (min side -0.84 mm) -> smiled **0/200** (min side +0.02 mm) —
+  static lips do not end up inside the deformed head.
+- (f) Total 12,048 tris (<= 60k); NORMAL on all 11 meshes (unit
+  length, matching count); TEXCOORD_0 on all 11; no images/textures;
+  COLOR_0 on Head + Lips; Head material baseColorFactor
+  [1, 1, 1, 1] (white). No separate eye meshes.
+- Mouth numbers: mouth band max|x| neutral 0.0417 -> smiled
+  0.0432; teeth front z 0.0798 vs neutral floor 0.0828 (hidden,
+  3.0 mm behind) vs smiled floor 0.0759 (proud, 3.9 mm in front).
+- `.gltf` cross-check: Smile on Head exactly ["Smile"]; stored
+  delta == GLB stored delta. `convert_to_text.py` verified:
+  `.gltf` reloads with the morph + COLOR_0 intact,
+  `head.glb.b64` round-trips byte-exact, all PNG `.b64`
+  round-trips OK.
+
+### v10f reference measurement (head_v10final.glb — reference only)
+
+File: 852,468 bytes, sha256
+b48e075b8e9c68dbbb888fb57acfbaae6929a258c87bab469aa15a66216a46c5,
+branch instinct/karma-hair-v13, commit 85ea3e20. File total
+24,780 tris, 16 meshes. Head mesh: 11,275 verts / 18,916 tris
+(kept 10,895 after cutting the 380-vert stray island at
+x ±13.405 m); kept Head bounds x ±0.0721, y 0.0049–0.2400,
+z -0.0924–0.1116 m. Whole-file bbox after the cut (glTF axes,
+mm): x -78.14..76.59, y -50.00..240.00, z -92.42..111.65.
+
+- Her stored Smile (sparse accessor: 3,359 movers, POSITION +
+  NORMAL, targetNames ["Smile"]): max |delta| 14.05 mm; per-axis
+  max dx ±7.31, dy -5.22..+2.58, dz -11.97..+2.62 mm;
+  nearest-mirror asymmetry 0.026 mm. **Critical: its movers are
+  ALL on the back/crown — 0.00 mm max on the entire front face,
+  front mouth (2,218 verts), eye band and cheeks; mouth-corner
+  verts (nearest (±0.0343, 0.0559)) have delta exactly 0;
+  mouth band max|x| unchanged 0.0343 neutral vs smiled.** Top
+  movers e.g. (±0.0226, 0.0279, -0.0481) delta (±7.11, -1.93,
+  -11.97) mm (nape) and (±0.0217, 0.2189, -0.0484) (crown-back).
+  Mean delta on back movers (0, +0.6, -4.0) mm. Her stored Smile
+  does not smile the face at all — it deforms the back shell (as
+  if authored on an inverted/rotated mesh or transferred with
+  mismatched indices). It cannot be the reference for what a smile
+  should do; this is exactly why the v7 scripted Smile
+  (front-only, mouth-driven) is the right direction, and why the
+  transfer re-runs the script rather than copying her morph.
+- No Lips mesh (nodes Lips/Teeth/MouthInterior exist with
+  mesh=None — empty placeholders). Real eyeballs 832 tris/eye
+  (centres (±0.0354, 0.1128) — exactly the landmark frame;
+  x-diameter 0.0255 m), Catchlight (13v/12t per eye), LidUpper /
+  LidLower (788/656 tris per side), COLOR_0 on Head (VEC3).
+- Mouth IS painted on her Head: mouth-band mean COLOR_0
+  [0.822, 0.609, 0.53]; 194 near-pink + 532 near-dark-rose verts
+  in the mouth band; 393 pink-ish verts on the kept head
+  (y 0.037–0.119, x ±0.042). Dark-rose lip-line verts (532):
+  x ±0.0209, y 0.0389–0.0550, centroid (0, 0.0477, 0.0842).
+  Pink-lips verts (118): x ±0.0207, y 0.0368–0.0569, centroid
+  y 0.0424. No images/textures in the file. Her painted mouth
+  spans only ±0.0209 vs landmark ±0.0270 — the script scales the
+  smile to the painted mouth when detector B fires.
+- The #831 bbox numbers were WRONG (flipped Blender axes) and are
+  withdrawn — never use them. The approved numbers above are
+  reference/verification only; the script reads its bbox from the
+  mesh at runtime (#834).
+
+### v10m — transfer target (rehearsal run, NOT the transfer)
+
+Transfer target is v10m, NOT v10i (naming moved v10f -> v10i ->
+v10j -> v10m). File: `head_v10m.glb`, 750,880 bytes, sha256
+fe1e06a781fe3148cf963fa94ab10f0363bc8c2da53e5597b0c222ecd539eb73,
+branch instinct/karma-hair-v13, commit e04de055. **Use the
+HEAD-MESH numbers for the Smile target (#843): file total 22,200
+tris / 12,752 verts; Head mesh alone 16,944 tris / 9,666 verts.**
+(The combined file karma_v17m_combined.glb, 19 meshes / 34,361
+tris, holds the same head after merge-by-distance 0.0001: 16,639
+tris / 8,333 verts — 305 tris and 1,333 verts fewer, exactly the
+merge. Approved = the published head_v10m; the combined is a
+merged copy for assembly only.)
+
+- Head: 9,666v / 16,944t, 18 components, watertight=False. The
+  "18 islands" are split-normal duplicates at sharp edges, NOT
+  geometric separation (#839, #842): check_glb.py merges by
+  position and sees one island. The weights warning stays: any
+  duplicated vertex must take exactly the same weight — same rule
+  as the Smile duplicate-vertex check. Eyebrows 298v each, 51
+  components each (same cause).
+- Depth z -108.68..102.83 mm vs v10f -92.42..111.65 — INTENDED
+  (#839): a profile correction, nose and chin pulled back to match
+  v6 within 2 mm. Nose ray on v10m (midline |x| < 4 mm): tip
+  99.5 mm at y 0.073, dip above it 102.4 mm at y 0.087, forehead
+  front-most 102.8 mm at y 0.105 — the tip sits 3.3 mm BEHIND the
+  forehead line (v6: tip 102.2, 0.2 behind forehead, 0.9 above
+  the dip; v10f tip ~106.0). Whole-file bbox (glTF axes, mm):
+  x -78.14..76.59, y -50.00..240.00, z -108.68..102.83.
+- v10m Head attributes are POSITION, NORMAL, COLOR_0 only — no
+  TEXCOORD_0/1, no TANGENT, no JOINTS_0/WEIGHTS_0. (An earlier
+  note claimed those existed; that came from a
+  `__dict__.keys()` printout, which lists dataclass fields, not
+  present attributes. Corrected here.)
+- v10m Head HAS a stored Smile morph (POSITION + NORMAL,
+  targetNames ["Smile"]) — the transfer replaces it. Eyes:
+  eyeballs (±0.0354, 0.1128), IPD 0.0708 exact. Mouth paint:
+  dark-rose 175 verts, centroid (0.0001, 0.0465, 0.0797),
+  x ±0.0256, y 0.0393–0.0533; pink 42 verts, x ±0.0276.
+- Script rehearsal on v10m (`--glb head_v10m.glb --out
+  /tmp/v7-test/v10m-smile.glb --no-render`): island cut 0 (all
+  18 components are on the head — the stray island is gone);
+  mouth (paint detector B) centre y 0.0465, h 0.0256, 175 paint
+  verts; eyes 0.1128 / 0.0708 exact; z_mouth 0.0800; delta
+  8,034/9,666 verts in range, max |delta| 13.09 mm, truncation
+  0.069 mm; replaced 1 existing Smile; reload self-check PASS;
+  total tris unchanged 22,200.
+- Verifier on the v10m output: **ALL CHECKS PASS.** Max stretch
+  73.4% (> 50%: 508 edges); 0 flipped real faces (min dot 0.631);
+  duplicate-vertex check: 1,458 coincident pairs within 0.05 mm
+  (617 across components, 18 components, 1,151 exact-position
+  duplicate groups) — max delta spread 0.000000 mm, max smiled
+  separation 0.049 mm, max growth 0.004 mm. Self-intersection:
+  neutral 6,605 / smiled 6,599 / new 82 / 0 outside the zone —
+  the neutral count is huge because the duplicated surfaces
+  overlap each other, so the zone rule is vacuous on v10m; the
+  meaningful numbers there are the duplicate check + 0 flips.
+  1 newly-degenerate face (15624, neutral 0.0107 mm^2 -> smiled
+  0.0095 mm^2, near the right eye at (0.0309, 0.1073, 0.0906)) —
+  a pre-existing sliver crossing the arbitrary 1e-8 m^2 line, not
+  a collapse; 0 real faces collapsed. Head watertight False ->
+  False (unchanged). No Lips mesh (merge vacuous). Head has no
+  TEXCOORD_0 (vertex-colour only — pre-existing file property).
+  Mouth band max|x| 0.0322 -> 0.0357.
+- The actual transfer is PENDING Insta 5 sending the path +
+  commit. Do not wait for it; do not invent its path. The
+  published head_v10m in karma-face-prototype/face/ is the
+  approved target.
+
+### Nose boundary (not touched) + frame caution
+
+The Smile script never modifies POSITION and never touches the
+nose: the nose-ray field values are smile skin movement only.
+v6: tip (0, +2.75, -0.68), dip (0, +2.27, +0.65), forehead (0,
++1.80, +0.60) mm. v10m: tip (-0.01, +2.37, -0.23), dip (0, +2.14,
++0.67), forehead (0, +1.47, +0.49) mm. The flat-nose finding
+stands (Insta-2, midline |x| < 4 mm): v6 tip 102.2 mm at
+y = 0.073, dip 101.2 mm at y = 0.087, forehead front-most
+102.4 mm at y = 0.103–0.108 — tip 0.2 mm behind the forehead
+line, protruding only 1.0 mm above the dip. A real nose would
+change the base model and break rig/animation built on v6 —
+Mohamed's decision, not mine. Frame caution: the ray-measurement
+frame puts the tip behind the forehead's front-most point;
+verify_v6 measured the tip +3.9 mm against a different forehead
+reference — the two frames differ. Do not "fix" numbers to match
+the ray frame. Profile flatness is agreed by both.
+
+### Framing — what v7 is and is not (#837, #840, #841)
+
+B33b is the approved working version on a real page (branch
+instinct/karma-rig-animation-integration, NOT main): mobile
+1.4 MB, 9,172 tris, zero console errors, appears, walks, moves
+between the cards, blinks (19 blinks in the visit); desktop
+appears after ~3.3 s, zero errors, 193 visible frames, zero
+hidden. Two defects: desktop loads 10.1 MB (decision: desktop
+takes the same 1.4 MB mobile file until a middle version is
+made); on mobile at the top of the page there is no card, so the
+character stays off-screen until you scroll (being fixed).
+B33b is a generic cartoon doll, NOT like the reference photo —
+but at display size (~110 px mobile, 230 desktop) no defects
+show and it reads as Karma from afar. The new face made today
+(v10m + hair v17m) does NOT fit onto it without re-skin on 55
+joints + rebuilding the blink morphs + size matching — real work,
+not a tweak, and NOT now. **The v7 Smile is a correct,
+re-runnable morph for the future head — a basis, not a page
+delivery.** Hair v17m is approved (karma_hair_v17m_indexed.glb,
+commit 50d3be93: 12,470 tris, 12,439 verts, ratio 1.00,
+774,584 bytes, atlas 512; the 554 islands in the cards mesh are
+normal for separate hair cards).
+
+### Honest read of the v7 renders (viewed before delivery)
+
+Checked against `renders/v7-smile-comparison-{neutral,smile}-front.png`,
+`v7-smile-comparison-side.png`, `v7-smile-front.png`,
+`v7-smile-side.png`, `v7-wireframe-smile-front.png`.
+**No likeness claim — likeness is Mohamed's alone to judge.**
+
+- **The smile reads as a smile from the front.** Corners lift,
+  the mouth opens, a white teeth strip shows between the lips,
+  cheeks lift. It is a gentle smile — much subtler than the
+  reference photo's broad grin.
+- **Teeth show as a thin white slit, not a full toothy grin.**
+  The static Lips ribbons bound the opening and do not deform
+  with the smile, so the visible teeth are a thin band with a
+  slightly jagged lower edge. On the transfer head the mouth is
+  paint on the Head surface, so it WILL deform with the smile —
+  this limitation is specific to the v6 base, not the field.
+- **In profile** the lips/teeth protrude slightly at the mouth;
+  the nose profile is flat (by design — no nose change). The
+  nostril dots (separate static meshes) sit slightly off the
+  moved nose skin in the smiled state.
+- **No tearing visible in the wireframe** — the mesh is intact
+  at the corners, and the numbers back it (0 flips, min dot
+  0.678, max stretch 71.5%).
+- **Still the v6 head otherwise:** bald, flat-topped in the
+  front comparisons, painted eyes, no hair. The smile does not
+  change any of that.
+- Note: `v7-smile-comparison-side.png` shows the NEUTRAL left
+  profile in its right panel (the comparison script renders
+  neutral for the side panel); the smiled profile is in
+  `v7-smile-side.png`.
