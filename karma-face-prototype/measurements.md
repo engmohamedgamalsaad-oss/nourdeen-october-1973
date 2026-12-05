@@ -349,3 +349,226 @@ volume 0.004094 m³, outward winding. Smile morph on Head (asymmetry
 b76079196e3ebc594caa310c38e73290975ecff17d423daa03adcfd009348d4b.
 Teeth hidden in neutral (0.0800 vs floor 0.0830), proud in smile
 (vs floor 0.0764). Ratios unchanged from v3 (see table above).
+
+---
+
+# v5 — measurement/topology iteration on v4 (2026-12-05)
+
+Governing reviews: **#740** (Insta-2, read-only review of v4, commit
+a9b94924 — lips two flat strips with a gap, eyes protruding balls, side
+profile weakest: back of head too big/round, nose barely visible, jaw/chin
+off, ear position far) and **#742 point 3** (Insta 5's measurement note —
+reference eyes higher + wider, mouth smaller + closer to the chin, jaw
+smaller; model opposite in all three). Generator: `build_head_v5.py`
+(copied from `build_head_v4.py`; v4 kept intact). Verifier: `verify_v5.py`
+(v4 checks + lip gap, eye protrusion, nose by both methods, back depth,
+jaw/chin-side at tight tolerance). NO sculpting, NO hair, NO skin/texture,
+NO rig — measurements + topology only, head only.
+
+## #722 "face shorter + wider" — recorded again
+
+NOT applied as a ratio. The measured face width/height is **0.850** and
+v5 keeps it (cheek 0.0787, face height 0.185 m). Same decision as v4.
+
+## #742 cross-check (Insta 5's note vs landmarks_v3.json vs the mesh)
+
+Computed directly from the 478 MediaPipe landmarks (de-rotated frame),
+not from the v3 summary table. Each point: her claim, the landmark
+number, the v4 mesh number, verdict. NOTHING was silently overridden:
+where the numbers disagree with her note, both numbers are below and the
+discrepancy is flagged for Insta 5.
+
+| #742 point | Her claim (model) | Landmark (reference) | v4 mesh | Verdict |
+|---|---|---|---|---|
+| 1. Eyes HIGHER in the face | model eyes too low | iris centres y = 0.1128; eye-line fraction (0.193−0.1128)/0.185 = **0.434**; eye contour rings: centres y 0.1113–0.1114 | eye centres y = **0.1128**, fraction **0.434** | **DISAGREE** — mesh already matches the landmarks exactly on eye height |
+| 1b. Eyes WIDER | model eyes too narrow / close | eye width 0.0316 / 0.0313 (rings); iris spacing ±0.0354 → spacing/face width **0.450** | eye width 0.0314; centres ±0.0354; spacing/face width **0.450** | **DISAGREE** — mesh already matches on width and spacing |
+| 2. Mouth SMALLER | model mouth too wide | smiling corners ±0.0343 (lm 61/291: −0.0342/+0.0345) @ y 0.0559 | smile corners ±0.0343 @ y 0.0559 | **DISAGREE** — mesh already matches the smiling mouth width |
+| 2b. Mouth CLOSER to the chin | model mouth too far from chin | mouth centre (lm 0) y 0.0556, chin (lm 152) y 0.0080 → mouth→chin **0.0476**; neutral lip line (lm 13 y 0.0508 / lm 14 y 0.0435) ≈ 0.047 | neutral line 0.0470; mouth→chin **0.0476** | **DISAGREE** — mesh already matches |
+| 3. Jaw SMALLER | model jaw too wide | jaw oval lm 58/288: ±0.0690/0.0706 @ y 0.052 (avg 0.0698); profile 0.0747 @ y 0.068 | jaw 0.0753, chin-side 0.0711 (tol 0.004); jaw 0.0748, chin-side 0.0702 (tol 0.001) | **AGREE in direction, small** — mesh 0.4–0.6 mm wide at tight tolerance; v5 tightened it (see below) |
+
+Why her visual read may differ from the numbers (flagged for Insta 5,
+not assumed): (a) the neutral eye is more open than the smiling photo —
+lid slit v4 0.0156 m vs landmark smiling-eye contour height 0.0111 m —
+so the eye can read bigger/lower than its measured centre; (b) the
+neutral mouth width (mesh half-width 0.0270) is NOT measurable from the
+photo at all — the photo smiles, so there is no neutral mouth landmark;
+a "smaller mouth" claim cannot be checked against this photo, only
+against a neutral reference; (c) the v4 mouth READ wide because of the
+two pink strips + 10 mm gap, not because of its measured width. If Insta 5
+measured the reference from a different frame (e.g. hairline including
+the fringe, or the full-body photo instead of the face crop), her numbers
+may differ from the de-rotated landmark frame — she is asked to send her
+measured numbers so the frames can be compared. No eye/mouth/jaw
+POSITION was moved in v5 on the basis of #742 alone; the jaw/chin-side
+tightening below follows the landmark oval itself.
+
+## Ears (#740: "ear position far/off") — numbers support a correction
+
+- Front-photo tragus landmarks (lm 234/454): x −0.0795/+0.0778
+  (avg ±0.0787), y 0.0978/0.0985 (avg 0.098).
+- Side view (second generated image): ear centre y 0.105, z −0.038
+  (140u behind the forehead front).
+- v4 ear centre (±0.082, 0.105, −0.037): **3 mm too far out and 7 mm
+  too high** vs the front-photo tragus; its y matched the side view,
+  but the side view is a generated image while the tragus is from the
+  actual reference photo — the front photo wins, both sources recorded.
+- v5 ear centre **(±0.079, 0.100, −0.037)**: within 1 mm of tragus x,
+  2 mm of tragus y (the pinna centre sits slightly above the tragus
+  nub); z unchanged (−0.037 vs side-view −0.038). Outer edge 0.088 >
+  cheek 0.0787 — still visible from the front.
+
+## Lips — closed, volume, Cupid's bow (v4 gap 10.3 mm → v5 gap 1.0 mm)
+
+- v4 ribbons: upper centre MOUTH_Y+0.009, half-width 0.0032 (bottom edge
+  0.0528); lower centre MOUTH_Y−0.008, half-width 0.0035 (top edge
+  0.0425) — a **10.3 mm gap** reading as two flat strips.
+- v5 ribbons: upper centre MOUTH_Y+0.007, top half-width 0.0065 (bowed),
+  bottom 0.0065 → spans **0.0475..0.0617**; lower centre MOUTH_Y−0.006,
+  top 0.0055, bottom 0.0060 → spans **0.0349..0.0465**. Gap **1.0 mm** —
+  a closed neutral mouth with a hairline groove line (verified on the
+  reloaded GLB by `verify_v5.py`: PASS).
+- Cupid's bow: upper ribbon top edge peaks at |x| ≈ 0.009 and dips at
+  the centre (width factor 1 + 0.25·gauss(|x|−0.009) − 0.35·gauss(x));
+  the head-mesh upper-lip bump carries the same bow modulation.
+- Volume: ribbon thickness 0.002 → 0.0032, surface offset 0.0012 →
+  0.0020 (lips front z max 0.0956); head lip bumps 0.005/0.006 →
+  0.0065/0.0075.
+- **Smile regression found in-build and fixed:** the first v5 smile
+  showed NO teeth — the head smile field's upper-lip-rise term peaks
+  exactly where the wide lower ribbon's top edge sits (0.0465), so the
+  lower ribbon ROSE instead of dropping, stretched into a tall pink
+  slab and covered the teeth (v4's narrow ribbons had shown teeth).
+  Fix: new `lips_smile_delta_fn` splits cleanly at the mouth line
+  (above it +0.008 rise, below it −0.005 drop, same corner up/out as
+  the head field). Teeth visible again in the v5 smile renders.
+
+## Eyes — smaller, deeper-set (protrusion 8.9 mm → 4.4 mm)
+
+- Eyeball r 0.018 → **0.0165**, centre z 0.075 → **0.072** (front
+  0.0930 → 0.0885); iris z 0.0920 → 0.0880, catchlight 0.0946 →
+  0.0906 (iris front 0.0902); lid shells r 0.020 → 0.0185, slit
+  0.0156 → **0.0144** (measured smiling-eye 0.0126 — neutral eye still
+  more open, flagged as in v4); socket indent 0.007 → 0.0085,
+  narrower (σx 0.017 → 0.016, σy 0.014 → 0.013).
+- Head surface at the eye centre is 0.0841, so the ball stands
+  **4.4 mm** proud of the socket (v4: 0.0930 vs ≈0.0841 → ≈8.9 mm).
+  Iris Ø kept 0.0176 (+4.8% vs measured 0.0168, deliberate #722
+  deviation, flagged as in v4).
+
+## Side profile — back reduced, nose tip now the front-most point
+
+- Back of head: z × (1 − 0.10·smoothstep(−z, 0.03, 0.09)) before the
+  TPS (anchors hold the reduced shape). Back z −0.0943; head depth
+  (max−min, incl. nose) **0.1971 m** (v4: 0.205).
+- Nose bridge/tip: the FIRST v5 bridge (0.007 + ridge 0.0025) put the
+  bridge (z 0.1073) IN FRONT of the tip (0.1028) — the profile had a
+  bump high up and no distinct tip. Reduced to bridge 0.002 + ridge
+  trace 0.0005, narrower (σx 0.014 → 0.011); tip 0.016 → 0.015,
+  σ 0.012 → 0.010 (more defined, less TPS overshoot); wings
+  0.005 → 0.006. The tip is now the front-most point (global max-z
+  vertex at y 0.0724–0.076, z 0.1028).
+- Upper lip in profile: the lip-bump peak sat at z 0.0969, **11 mm
+  proud** of the side-view line (upper lip 12u behind the forehead →
+  target 0.0856), because only the y 0.0508 point was TPS-pinned.
+  Added a TPS pin at the bump peak (y 0.055, −12u) → silhouette
+  **0.0901** (+4.4 mm residual). Shoulder pins (x ±0.010 at y 0.055)
+  and a second pin row (y 0.058) were TRIED and REVERTED: they moved
+  the lip silhouette only 0.4 mm (0.0901 → 0.0897) while pushing the
+  nose-tip max-z up 0.7 mm (0.1025 → 0.1032) — the TPS field fights
+  back. The +4.4 mm residual stands, recorded here.
+- Lower lip 0.0811 vs target 0.0807 (+0.4 mm ✓); chin 0.0758 vs
+  target 0.0739 (+1.9 mm).
+
+## Nose reconciliation — BOTH numbers (they conflict by 1.3 mm)
+
+The landmark target is +3.9 mm (nose tip in front of the forehead).
+
+- Pinned-vertex method (the TPS control vertex nearest (0, 0.0693)):
+  0.1012 vs forehead 0.0973 = **+3.9 mm — exact target** (the TPS pin
+  holds it).
+- Max-z method (front-most vertex with |x| < 0.01, y = 0.0693 ± 0.004):
+  0.1025 vs forehead 0.0973 = **+5.2 mm** (v4 was +4.4 mm by this
+  method; v3 +4.1 mm).
+- The 1.3 mm gap is TPS interpolation overshoot at the tip bump's
+  shoulders (global max-z 0.1028 sits at y 0.076, just above the tip
+  centreline). Neither number was faked: the pin is exact, the
+  max-z overshoot is what the mesh actually measures, and the visual
+  definition in profile comes from the tip being the front-most point,
+  not from pushing the nose further out.
+
+## Jaw / chin-side — the v4 "wide" reading was partly a window artifact
+
+- v4 numbers at the verifier's ±0.004 tolerance: jaw 0.0753 (target
+  0.0747, +0.6 mm), chin-side 0.0711 (target 0.0698, +1.3 mm).
+- At ±0.001 tolerance the SAME v4 mesh measures jaw 0.0748,
+  chin-side 0.0702 — the ±0.004 window picks up the next ring up,
+  where the measured oval profile is wider (0.0710 at y 0.056).
+- v5 change: cheek lateral push 0.004 → 0.0035, cheek y-σ 0.028 →
+  0.022 (less push low down). v5 measured (tol 0.001): jaw **0.0747
+  (exact)**, chin-side **0.0702 (+0.4 mm)**; at tol 0.004 the old
+  readings persist (0.0753 / 0.0711) — window artifact, recorded so
+  nobody "fixes" a phantom 1.3 mm.
+
+## v5 measured summary (from the reloaded GLB, verify_v5.py)
+
+Total **15,946 tris** (unchanged — same grids/parts; only parameters
+moved). Head watertight, volume **0.003879 m³** (v4: 0.004094 — the
+back-of-head reduction), outward winding. Smile morph on Head
+(asymmetry 0.006 mm) and on Lips (0.000 mm), both named exactly
+"Smile". Deterministic: re-running `build_head_v5.py` reproduces the
+GLB sha256 a60ceed2d66c53108c88740bb62fc639b1c16e3272bcd0286189b78b18abaf95.
+Teeth hidden in neutral (0.0797 vs floor 0.0827), proud in smile
+(vs floor 0.0747). Face w/h 0.850; cheek 0.0787; jaw 0.0747 (tol 0.001);
+eye centroids ±0.0354 @ y 0.1128 (exact); iris Ø 0.0176; ear outer
+edge 0.0881; lip gap 1.0 mm; eyeball protrusion 4.4 mm; nose tip
++3.9 mm pinned / +5.2 mm max-z; head depth 0.1971 m. NORMAL +
+TEXCOORD_0 on all 21 meshes on read-back of the GLB and the .gltf
+(all unit-length, all UVs in [0,1]).
+
+## Honest read of the v5 renders (viewed before delivery)
+
+Checked against `renders/v5-comparison-{neutral,smile}-front.png`,
+`v5-comparison-side.png`, `v5-smile-front.png`,
+`v5-neutral/smile-three-quarter.png`, `v5-wireframe-front.png`.
+**No likeness claim — likeness is Mohamed's alone to judge.**
+
+- **Still a generic stylized child face, not Karma.** Positions now
+  match the landmarks (see #742 table), but the specific shapes are
+  parametric approximations. It does not look like the reference child.
+- **Lips (fixed in kind, not in full):** the neutral mouth is now a
+  closed pink mouth with a visible line — no longer two strips. But
+  the lips read as a flat pink band with hard rectangular edges; the
+  Cupid's bow is only just visible (slight dip at the centre of the
+  upper edge); the mouth looks a little wide and straight. The smile
+  shows teeth again and reads as a smile, but the opening is tall and
+  the lower lip is a broad pink band — grinny rather than the
+  reference's closed-lip smile.
+- **Eyes (better, still balls):** less protruding from the side and
+  three-quarter (4.4 mm vs 8.9 mm), but from the front they still read
+  as round white balls with big dark disc irises; the lids do not read
+  as lids from the front, there is no crease and no lashes, and the
+  iris sits toward the nose so the eyes can look slightly cross-eyed
+  in the flat render. No crease/lashes (needs sculpted topology).
+- **Nose:** the tip is now the front-most point and reads as a small
+  protrusion in profile; from the front it still reads as two dark
+  dots with almost no visible bridge or tip. The bridge definition
+  added in profile does not carry to the front view.
+- **Side profile (better, still weakest):** back of head smaller but
+  still a big round dome — it reads as a bald egg because there is no
+  hair; the chin looks slightly weak/recessed; the jaw line is smooth
+  with no chin/jaw definition. Upper lip still +4.4 mm proud of the
+  profile line (recorded above).
+- **Ears:** repositioned to the tragus and visible from the front, but
+  still flat oval shells with no inner-ear shape; from three-quarter
+  the near ear sticks out like a handle.
+- **Brows:** thin dark diagonal strips; the outer ends angle down
+  steeply, which can read as a slight frown. Still flat strips, not
+  soft hairy arches.
+- **Teeth:** single curved white band, no individual teeth; reads
+  slightly grey/checkered in the renders (shading), not white.
+- **Skin:** one flat colour; no blush, no shading. No textures by design.
+- **No hair** — the bald head still reads as a tall egg; the reference
+  face is framed by hair.
+- **Faint horizontal banding** across the forehead at brow height in
+  three-quarter (ring-density / flatten-mask edge, as in v4) — subtle,
+  still there.
