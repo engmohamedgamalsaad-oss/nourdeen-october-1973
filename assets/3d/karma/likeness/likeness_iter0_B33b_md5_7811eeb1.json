@@ -1,0 +1,38 @@
+{
+ "ref": {
+  "roll_deg": -8.56834987813035,
+  "ipd_px": 97.99372428885431,
+  "eye_width": 0.49657816696595714,
+  "eye_height": 0.13266155658784984,
+  "nose_width": 0.6480006802560357,
+  "nose_tip_below_eyes": 0.6424875322433006,
+  "mouth_width": 0.8237844719790263,
+  "mouth_below_eyes": 0.9837921766323675,
+  "lip_height": 0.385442950315378,
+  "chin_below_eyes": 1.7204910666401467,
+  "jaw_width_mouth_lvl": 2.018167674535577,
+  "cheek_width": 2.2431933702462943,
+  "hairline_above_eyes": 1.074475385748071,
+  "ear_top_below_eyes": -0.1763907705797393,
+  "ear_bottom_below_eyes": 0.5602404306257464,
+  "face_w_over_h": 0.8025832898028348
+ },
+ "model": {
+  "roll_deg": -6.490194379013663,
+  "ipd_px": 236.21384379413496,
+  "eye_width": 0.5067455145860119,
+  "eye_height": 0.14817082452840144,
+  "nose_width": 0.5376484204316281,
+  "nose_tip_below_eyes": 0.48987400393354635,
+  "mouth_width": 0.983072852554235,
+  "mouth_below_eyes": 0.8003282614937226,
+  "lip_height": 0.3365056675110374,
+  "chin_below_eyes": 1.4384147672508443,
+  "jaw_width_mouth_lvl": 2.003470617943839,
+  "cheek_width": 2.2869033413636366,
+  "hairline_above_eyes": 1.1367102663979307,
+  "ear_top_below_eyes": 0.10415438254901963,
+  "ear_bottom_below_eyes": 0.6299444880350155,
+  "face_w_over_h": 0.8880746804450314
+ }
+}

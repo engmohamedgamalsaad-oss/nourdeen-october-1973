@@ -1,0 +1,23 @@
+{
+ "iteration": "iter0_B33b_md5_7811eeb1",
+ "ref": {
+  "source": "ref_karma-avatar-84476d0a.jpg (825x673), source px, annotated by eye on 2.6x grid crop (x0=220,y0=90). Error ~ +-2px",
+  "pupilL": [325.8,285.4], "pupilR": [422.7,270.8],
+  "eyeL_outer":[302.7,288], "eyeL_inner":[348.8,292], "eyeR_inner":[400,278], "eyeR_outer":[450,267.7],
+  "eye_height_px": 13, "nose_width_px": 63.5, "nose_tip":[386,340],
+  "mouthL":[350.8,378.5], "mouthR":[430.8,367.7], "lip_top":[393,362], "lip_bottom":[389,400.8],
+  "chin":[400.8,444.6], "cheekL":[277.7,300], "cheekR":[500,300], "jawL":[302.7,371], "jawR":[502.7,371],
+  "hairline":[385,170], "ear_top_px_y":259, "ear_bottom_px_y":332,
+  "notes": "hairline is covered by bangs (estimate, low confidence, weight 0.5). Left ear hidden by hair: only right ear measured. nose tip projection and chin projection NOT measurable from a frontal photo."
+ },
+ "model": {
+  "source": "tex_front_nohair.png: B33b bind pose, textured, prims 0,1,2,4,5, front ortho, 1000x1000, cx=0.03 cy=1.55 hh=0.30 (model units), camera at +Z looking -Z, no rotation. annotated by eye on 1.5x grid crop (x0=200,y0=250).",
+  "pupilL": [395.3,586.7], "pupilR": [630,560],
+  "eyeL_outer":[326.7,580], "eyeL_inner":[443.3,606.7], "eyeR_inner":[580,580], "eyeR_outer":[696.7,553],
+  "eye_height_px": 35, "nose_width_px": 127, "nose_tip":[540,686.7],
+  "mouthL":[423.3,776.7], "mouthR":[653.3,744.7], "lip_top":[520,756.7], "lip_bottom":[520,836.7],
+  "chin":[533,913], "cheekL":[250,683], "cheekR":[793,677], "jawL":[276.7,770], "jawR":[753,770],
+  "hairline":[540,300], "ear_top_px_y":595, "ear_bottom_px_y":720,
+  "notes": "ears = geometry of prims 4/5 (y range 1.418-1.493 -> px y), they sit outside the face edge. Face is a texture projection (karma_face_b7proj) painted from the generated grok image; mouth/nose/eyes are texture, not geometry."
+ }
+}
