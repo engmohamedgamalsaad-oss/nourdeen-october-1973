@@ -48,6 +48,8 @@ the landmark value (mesh metres), and the v5 mesh value where it differs.
 | Inter-eye gap / eye width | inner 133/263 vs outer 33/362 | 1.235 | 1.235 |
 | Iris diameter | iris landmarks 468–477 | **0.0168** | 0.0176 (+4.8% deliberate, flagged) |
 | Nose tip / base | tip 1, base 2; bridge [168,6] | tip y 0.0693, base y 0.0653 | tip +3.9 mm pinned / +5.2 mm max-z vs forehead |
+| Nose length (bridge→tip) | bridge mean [168,6] (y 0.1079) → tip 1 | 0.0386 m = **0.546 IPD** | — (length, not a mesh position) |
+| Nose-base position | base 2 vs eye line / mouth centre 0 | eye-line→base 0.0475 m = **0.67 IPD**; base→mouth 0.0098 m = **0.138 IPD** | — |
 | Nostrils / wings | nostrils 327/98; wings 129/358 | ±0.0195 / ±0.0235 | ±0.0195 / ±0.0235 |
 | Mouth corners (smiling) | 61 (R), 291 (L) | ±0.0343 @ y 0.0559 | ±0.0343 @ 0.0559 |
 | Mouth centre / mouth→chin | centre 0 (y 0.0556); chin 152 (y 0.0080) | mouth→chin **0.0476** | 0.0476 |
