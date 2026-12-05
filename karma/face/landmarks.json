@@ -3,6 +3,7 @@
  "sources": {
   "front": {
    "file": "reference_front",
+   "note": "file name withheld on purpose: the reference image and its name never enter the public repo",
    "pixels": [1236, 1272],
    "method": "programmatic: skin mask for the face box, dark-blob labelling for the eye/lash blobs, strict red mask plus darkest row for the lips and the lip seam, centre column for chin and hairline",
    "reliable": ["ipd", "eye_w", "eye_h", "inner_gap", "mouth_w", "mouth seam and lip rows", "chin_y", "face widths at eye, cheek and jaw level"],
@@ -10,6 +11,7 @@
   },
   "profile": {
    "file": "reference_profile_sheet",
+   "note": "file name withheld on purpose, as above",
    "panel": "left panel, x 0..0.26 of image width, 1536x1024",
    "method": "eyeballed against a 1 percent grid overlay of the panel; the skull back is hidden by hair so cranium depth cannot be read directly",
    "reliable": ["brow, eye, nose tip, nose base, mouth and chin rows relative to each other", "ear extent"],
