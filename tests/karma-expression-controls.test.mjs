@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 // Load the ES module without requiring a repository-wide package.json.
 const source = await readFile(
-  new URL('../karma/expressions/karma_expression_controls.js', import.meta.url),
+  new URL('../karma/expressions/karma_expression_controls.mjs', import.meta.url),
   'utf8'
 );
 

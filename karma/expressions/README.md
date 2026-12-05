@@ -23,7 +23,7 @@ Example:
 ```js
 import {
   createKarmaExpressionControls,
-} from './karma_expression_controls.js';
+} from './karma_expression_controls.mjs';
 
 const mesh = loadedCharacterMesh;
 
