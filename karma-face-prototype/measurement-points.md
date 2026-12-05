@@ -67,6 +67,28 @@ y 0.112 → 0.0793; 0.098 → 0.0787; 0.068 → 0.0747; 0.052 → 0.0698;
 0.040 → 0.0617; 0.031 → 0.0518; 0.024 → 0.0398; 0.019 → 0.0308;
 0.014 → 0.0221; 0.009 → 0.0123; chin 0.008 → 0.
 
+## Widths and positions in IPD (for Insta 5, 2026-12-05)
+
+IPD = inter-eye centre distance = 0.0708 m; 1 IPD = 56 mm in her
+millimetre frame. Her stable numbers check against this frame:
+cheek 124.50 mm = 2.223 IPD ✓; eye→chin 82.90 = 1.480 ✓;
+mouth→chin 37.60 = 0.671 ✓; eye→mouth 45.30 = 0.809 ✓ (all within
+0.1 mm of the landmark values). Temple 120.79 mm = 2.157 IPD has NO
+Musa number yet — the closest is face width at the eye line, 2.24 IPD.
+
+| Quantity | Landmark indices | Value |
+|---|---|---|
+| Nose length (bridge→tip) | bridge mean [168,6] (y 0.1079) → tip 1 | 0.0386 m = **0.546 IPD = 30.6 mm** |
+| Nose width at wings | wings 129/358 | 0.0472 m = **0.666 IPD = 37.3 mm** |
+| Nose width at nostrils | nostrils 327/98 | 0.0391 m = **0.552 IPD = 30.9 mm** |
+| Nose base → mouth centre | base 2 → centre 0 | 0.0098 m = **0.138 IPD = 7.7 mm** |
+| Nose base → neutral lip line | base 2 → line y 0.0470 | 0.0183 m = **0.258 IPD = 14.5 mm** |
+| Mouth width (smiling) | corners 61/291 | 0.0686 m = **0.969 IPD = 54.3 mm** |
+| Mouth width (neutral, mesh) | half-width 0.0270 | 0.0540 m = **0.763 IPD = 42.7 mm** (NOT landmark-measurable — photo smiles) |
+| Jaw width | oval @ y 0.068 (half 0.0747) | 0.1494 m = **2.110 IPD = 118.2 mm** |
+| Chin-side width | oval @ y 0.052 (half 0.0698) | 0.1396 m = **1.972 IPD = 110.4 mm** |
+| Brow position (mesh only) | — | y 0.131; **0.257 IPD (14.4 mm) above the eye line**; inner ±0.017 (0.240 IPD), outer ±0.057 (0.805 IPD) — NOT a landmark measurement (MP brow unreliable) |
+
 ## Points NOT used, and why
 
 - **Brow landmarks (R 70,63,105,66,107; L 336,296,334,293,300):**
