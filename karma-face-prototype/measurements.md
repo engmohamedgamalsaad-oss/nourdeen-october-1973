@@ -572,3 +572,136 @@ Checked against `renders/v5-comparison-{neutral,smile}-front.png`,
 - **Faint horizontal banding** across the forehead at brow height in
   three-quarter (ring-density / flatten-mask edge, as in v4) — subtle,
   still there.
+
+## v6 — shader-eye round (2026-12-05)
+
+Driven by Musa's own viewing + Insta-2's #750 review + Insta 5's #745
+finding (her real eye opening + eyeball FAILED: the skin around the
+eye protrudes ~17 mm, so she removed the eyeball and draws the eye on
+a closed surface with a shader). v6 adopts the same approach.
+Generator: `build_head_v6.py` (from `build_head_v5.py`; v5 kept
+intact). Verifier: `verify_v6.py`. Frame/numbers UNCHANGED
+(MediaPipe 478, IPD 0.0708 m — `measurement-points.md`).
+
+### What changed vs v5
+
+- **Shader eye (the point of the round).** The 10 separate eye
+  meshes are GONE (EyeL/R, IrisL/R, IrisShineL/R, LidUpperL/R,
+  LidLowerL/R). The eye region is closed on the head surface: socket
+  indent 0.0085 → 0.0025 (shallow dish, no hole, no bulge — the
+  closed surface at the eye centre is z 0.0899, 7.6 mm behind the
+  forehead; v5's ball front was 0.0885). The eye is PAINTED with
+  VERTEX COLOURS (`COLOR_0` on the Head mesh, VEC4 float): almond
+  opening 0.0314 × 0.0144 m (landmark contour; neutral slit, not the
+  smiling 0.0111), white sclera, dark-brown iris Ø 0.0176, pupil,
+  white catchlight, dark upper lash line, subtle lower lid line.
+  A slightly raised upper-lid edge RIDGE (+0.0012, just above the
+  almond top curve) replaces the lid shells in the geometry. The
+  Head material's base colour is white in the GLB (cloned in
+  post-processing — trimesh dedupes identical materials, so changing
+  it in place would have turned the ears/neck white too). Subtle
+  painted shading, all procedural: nose-bridge highlight, alar-groove
+  shadow, nose-base shadow, under-lip shadow, soft cheek blush.
+  Two paint bugs found by viewing + a vertex diagnostic and fixed in
+  the same round: (1) the first lip line painted the back rows too
+  (100/200 lip verts dark) and the whole mouth read maroon — now
+  front edge rows only (50 verts), lighter rose; (2) the first
+  catchlight used a fixed dx for both eyes, so it landed nose-side
+  on the right eye and temple-side on the left, and on the right eye
+  it hit the central vertex and made one pupil half-white — now
+  mirrored per eye (nose-side, up, clear of the centre); and the
+  first blush (centre y 0.088, wide) lightened the pupils by 10% —
+  now centred low on the cheek (y 0.082, tight).
+- **Mouth.** Cupid's bow strengthened in the head lip bump
+  (0.35/−0.30 → 0.50/−0.45) and on the ribbon top edge (first cut
+  0.45/−0.50 read as a bat-wing — settled at 0.30/−0.35); lip LINE
+  painted dark rose on the Lips mesh edge rows (`COLOR_0` on Lips);
+  ribbon corners softened (taper 0.35 → 0.12 at the ends). Smile
+  less grinny: recess 0.013 → 0.010, upper-lip rise 0.008 → 0.006,
+  lower-lip drop 0.005 → 0.004 (corners stay at the landmark
+  ±0.0343 @ y 0.0559); teeth colour near-white (0.98) so the band
+  reads clean white, not grey.
+- **Nose.** Bridge 0.002 → 0.003, ridge trace 0.0005 → 0.0008, tip
+  0.015 → 0.016 with σ 0.010 → 0.009, wings 0.006 → 0.007, alar
+  groove 0.002 → 0.003 — definition in the geometry, tip depth
+  still +3.9 mm by the TPS pin (max-z improved: +4.6 mm, was +5.2).
+- **Side profile.** Chin bump 0.004 → 0.006 (stronger chin); chin
+  underside flatten made smooth (factor blends 0.75 → 1.0 at
+  y = 0.025 instead of a hard where() — the hard slope change left
+  a visible shelf/notch at the chin underside in side view).
+  Upper-lip bump cut twice (0.0065 → 0.0050 → 0.0035) for the
+  +4.4 mm profile residual — it barely moved: −7.1 → −7.5 mm vs the
+  −11.7 mm target (residual +4.2 mm). The silhouette is set by the
+  base ellipsoid + TPS field, not the lip-bump amplitude; further
+  cuts would only flatten the lips. Recorded, not chased further.
+  Chin front −21.6 mm vs the −23.4 mm target (residual +1.8 mm,
+  was +1.9) — same story: the pinned vertex holds, the shoulders
+  don't move.
+- **Brows.** Tapered, graduated shape: width 0.0052 inner/middle →
+  0.0010 at the outer tip (was a flat 0.0045 strip), arch
+  0.0035 → 0.0045. POSITION STAYS y 0.131, 14.4 mm above the eye
+  line — a hand-set mesh value, NOT a landmark measurement.
+- **Total: 12,048 triangles** (v5: 15,946 — the 10 eye meshes are
+  gone; nothing else added except the painted colours). 11 meshes.
+  Head watertight, volume 0.003905 m³. Smile morph on Head
+  (asymmetry 0.005 mm) and on Lips (0.000 mm), both named exactly
+  "Smile". Deterministic: re-running `build_head_v6.py` reproduces
+  the GLB sha256
+  3c52117d01277019e5bc4bae6877ac9e42daed4268fe7c3fe94a40c03d59f7cc.
+  Teeth hidden in neutral (0.0798 vs floor 0.0828), proud in smile
+  (vs floor 0.0765). Face w/h 0.850; cheek 0.0787; jaw 0.0747
+  (tol 0.001, exact); chin-side 0.0702 (+0.4 mm); ear outer edge
+  0.0881; lip gap 1.0 mm; nose tip +3.9 mm pinned / +4.6 mm max-z;
+  head depth 0.1967 m. NORMAL + TEXCOORD_0 on all 11 meshes on
+  read-back of the GLB and the .gltf, plus COLOR_0 on Head (sclera
+  12, iris 18, pupil 8, lash 8 verts) and on Lips (lip line 50).
+
+## Honest read of the v6 renders (viewed before delivery)
+
+Checked against `renders/v6-comparison-{neutral,smile}-front.png`,
+`v6-comparison-side.png`, `v6-smile-front.png`,
+`v6-neutral-three-quarter.png`, `v6-wireframe-front.png`.
+**No likeness claim — likeness is Mohamed's alone to judge.**
+
+- **Still a generic stylized child face, not Karma.** Positions
+  match the landmarks, but the specific shapes are parametric
+  approximations. It does not look like the reference child.
+- **Eyes (the fix landed, in kind).** No more white balls, no
+  cross-eyed read: the eyes are almond openings with dark irises,
+  white corners and a catchlight, and the lids read as a lash line
+  with a raised edge. But the grid is coarse at the eye (~4 mm per
+  vertex): the iris/pupil/sclera boundaries are soft and slightly
+  blotchy, the pupil is only just resolved (8 verts), and the iris
+  reads a little large and staring — the visible iris sits slightly
+  low in the opening because the almond is flatter on top
+  (0.0064) than below (0.0080), so more of it hides behind the
+  upper lid. No lashes (needs hand-placed curves) and no lid crease
+  line, only the ridge.
+- **Lips (better, still wide/dark).** The neutral mouth is a closed
+  pink mouth with a visible lip line and a subtler Cupid's bow, and
+  the smile shows a clean white teeth strip, less grinny than v5.
+  But the mouth still reads wider and darker red than the
+  reference's — the ribbon spans the landmark ±0.0270 and the
+  per-face shading darkens the pink; the upper lip keeps a faint
+  "bat-wing" from the bow.
+- **Nose (still weakest from the front).** The tip is the
+  front-most point and reads in profile, and the bridge highlight
+  + alar shadow help a little, but from the front it still reads
+  mostly as two dark nostril dots with a faint bridge — the painted
+  shading is too subtle at this grid resolution to carry the nose.
+- **Side profile (best yet).** Nose tip leads, lips don't jut
+  visually (the +4.2 mm number residual is against the generated
+  side photo's line), chin is present and the underside step is
+  softer — but the back of the head is still a big round bald dome,
+  the jaw line is smooth with no definition, and the ear is a flat
+  oval shell.
+- **Brows:** tapered arches now, much softer than v5's diagonal
+  strips — but still solid ribbons, not soft hairy arches.
+- **Teeth:** single curved white band, no individual teeth; reads
+  white now (not grey), but still one band.
+- **Skin:** flat colour + subtle painted blush/shading; no real
+  skin variation. No textures by design.
+- **No hair** — the bald head still reads as a tall egg; the
+  reference face is framed by hair.
+- **Faint horizontal banding** across the forehead at brow height
+  in three-quarter (as in v4/v5) — subtle, still there.
