@@ -67,7 +67,10 @@ export async function startKarmaStage(opts = {}) {
     const fastBounds = () => { if (!boneBoxes.length) return null; c.object3D.updateMatrixWorld(true); let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
       for (const e of boneBoxes) { const mn = e.box.min, mx = e.box.max; for (let k = 0; k < 8; k++) { _c.set(k & 1 ? mx.x : mn.x, k & 2 ? mx.y : mn.y, k & 4 ? mx.z : mn.z).applyMatrix4(e.bone.matrixWorld); if (_c.x < l) l = _c.x; if (_c.x > r) r = _c.x; if (_c.y < t) t = _c.y; if (_c.y > b) b = _c.y; } }
       return { l: l + vw / 2, r: r + vw / 2, t: vh / 2 - b, b: vh / 2 - t }; };
-    c.pos.set(vw + c.halfW * 2, vh); // starts off-screen on the right
+    // phones: start visible in the right gutter (feet 10 px above the bottom edge) - an off-screen start left
+    // scroll 0 empty: the entry walk from x > vw could not route around the scroll-0 layout and she waved from
+    // off-screen. desktop keeps the walk-in entrance from off-screen right.
+    if (mobile) { c.pos.set(vw - c.halfW - 4, vh - 10); } else { c.pos.set(vw + c.halfW * 2, vh); } // starts off-screen on the right
 
     // choose the card to visit: the most visible one nearest the viewport centre
     const elig = (r) => !r.obstacleOnly && sideFor(r) && (r.top + r.height / 2) >= charH + 10 && r.top <= vh - 10; // top on screen is enough (phone scroll 0: first card's centre is below the fold); her feet clamp to vh - SAFE
