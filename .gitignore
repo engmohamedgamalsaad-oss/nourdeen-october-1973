@@ -1,1 +1,3 @@
 .audio-staging/
+karma/face/renders/*vs_reference*
+karma/face/renders/*composite*
